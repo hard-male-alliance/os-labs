@@ -81,33 +81,51 @@ U 态的陷阱帧（trap frame）固定在任务内核栈顶；首次启动的�
 从文件建立相应映射，通常按访问调页，并支持动态解释器、参数栈和其他 ELF 布局。
 Lab 5 的加载器面向本课程静态、分页后区间互不重叠的 ELF，装载时直接分配并填好页面。
 
-## 四、双层 GDB：一次 `SYS_putc('H')`
+## 四、双层 GDB 调试系统调用
 
-| 观测点 | 实测状态 |
-|---|---|
-| 来宾 `ecall` 前 | `pc=0x8000a2`，`a0=30`，`a1=72` |
-| 宿主异常助手 | QEMU `helper_raise_exception` 从动态生成代码进入；`priv=0`、异常号 8，随后到 `riscv_cpu_do_interrupt` |
-| 来宾陷阱入口 | `pc=__alltraps`，`scause=8`，`sepc=0x8000a2`，`SPP=0` |
-| 来宾 `sret` 前 | `sepc=0x8000a6`，`a0=0`，`sscratch` 为当前任务内核栈顶 |
-| 宿主返回助手 | QEMU `helper_sret` 在 `priv=1` 时读取 `sepc=0x8000a6`，为下一段执行恢复 U 态 |
-| 来宾返回 | `pc=0x8000a6`，`a0=0`，停在 `ecall` 的下一条指令 |
+本次跟踪 `exit` 程序输出首字符 `I` 时发出的 `SYS_putc('I')`。**宿主 GDB（A）**调试 WSL Ubuntu 上的 x86-64 QEMU 进程，观察模拟器怎样执行 `ecall` 和 `sret`。**来宾 GDB（B）**连接 QEMU 模拟的 RISC-V CPU，观察 uCore 的异常入口、寄存器和用户态返回地址。实测环境为 2026 年 12 月 3 日的 WSL Ubuntu，使用 QEMU 8.2.2 和 GDB 15.1。 [课程分支任务](../docs/course/lab5/lab5_4_gdb_ecall.md)
 
-在 [QEMU 的指令翻译入口](https://github.com/qemu/qemu/blob/v10.0.13/target/riscv/insn_trans/trans_privileged.c.inc)
-中，`trans_ecall` 生成异常助手调用；实际执行时才退出当前翻译块（translation block, TB），
-并由 [`riscv_cpu_do_interrupt`](https://github.com/qemu/qemu/blob/v10.0.13/target/riscv/cpu_helper.c)
-根据当时的特权级和委托寄存器填写异常状态。相似地，`trans_sret` 发出
-[`helper_sret`](https://github.com/qemu/qemu/blob/v10.0.13/target/riscv/op_helper.c)
-调用并终止当前 TB，避免沿用基于原特权级的翻译上下文。
-[TCG（Tiny Code Generator）文档](https://www.qemu.org/docs/master/devel/tcg.html)解释了 TB 为什么依赖 CPU 状态。
-Lab 2 的页表走查也由来宾 MMU 状态触发，但通常发生在访存的地址翻译慢路径；
-这里是特权指令本身在翻译时显式发出助手调用。
+### 调试结果
 
-调试从内核符号加上 `add-symbol-file obj/__user_hello.out` 开始；
-从 `objdump -d` 找到 `sys_putc` 里真正的指令地址再下硬件断点。
-在来宾停于 `ecall` 前附加第二个 GDB 到 QEMU 进程，此时再设置宿主断点以排除 OpenSBI 启动期间的异常。
-第一次只用 `stepi` 时，来宾 GDB 已经越过陷阱，很容易误把后续时钟中断的 `sret`
-当成目标返回；改用 `scause == 8` 和对应 `sepc` 的临时断点后，两边的地址一致。
-复现细节与调试日志见[双层调试说明](evidence/debug.md)。
+| 观测阶段 | 调试侧 | 实测结果 |
+| --- | --- | --- |
+| 执行 `ecall` 前 | 来宾 B | `pc=0x800128`，`a0=30` 对应 `SYS_putc`，`a1=73` 对应字符 `I`。 |
+| 触发并交付异常 | 宿主 A | 依次命中 `helper_raise_exception` 和 `riscv_cpu_do_interrupt`。异常助手的入参为 `8`，回溯出现 `code_gen_buffer`。 |
+| 到达 uCore 异常入口 | 来宾 B | `pc` 指向 `__alltraps`，`scause=8`，`sepc=0x800128`。此时还未执行 `SAVE_ALL`，`sp` 指向用户栈，`sscratch` 保存内核栈顶。 |
+| 执行 `sret` 前 | 来宾 B | `sepc=0x80012c`，比原 `ecall` 地址多 `4` 字节，`a0=0`。 |
+| 执行 `sret` | 宿主 A | 命中 QEMU 的 `helper_sret`。 |
+| 回到用户态 | 来宾 B | `pc=0x80012c`，确认已回到 `ecall` 的下一条指令，`a0=0` 是本次调用的返回值。 |
+
+![宿主 GDB 命中异常助手、异常交付函数和返回助手](images/gdb-host-exit.png)
+
+*图 1　宿主侧的三个 QEMU 断点，以及异常助手的调用栈。*
+
+![来宾 GDB 停在用户 ecall 和内核异常入口](images/gdb-guest-ecall-exit.png)
+
+*图 2　来宾侧从用户 `ecall` 到内核 `__alltraps`，可对照调用参数与异常寄存器。*
+
+![来宾 GDB 在 sret 前和返回用户态后停住](images/gdb-guest-sret-exit.png)
+
+*图 3　来宾侧 `sret` 前的预期返回地址和返回后的实际 PC。*
+
+### QEMU 源码与三个宿主断点
+
+#### ecall 的异常登记和交付
+
+**`helper_raise_exception` 负责登记异常。** 翻译阶段，`trans_ecall` 识别 RISC-V 的 `ecall`，由 `generate_exception` 生成更新来宾 PC 和调用 C 助手的代码。`gen_helper_raise_exception` 负责**生成调用**，等生成的宿主代码执行到这里，才真正调用 `helper_raise_exception`。助手把异常编号记到 QEMU 内部的 `exception_index`，退出当前翻译块，把处理交给 CPU 执行循环。此时来宾还没有执行 `__alltraps`。 [ecall 的翻译规则](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/insn_trans/trans_privileged.c.inc#L20-L25) · [生成助手调用](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/translate.c#L223-L228) · [异常登记](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/op_helper.c#L26-L37)
+
+**`riscv_cpu_do_interrupt` 负责执行异常交付。** QEMU 的执行循环取出待处理异常，按来宾当前特权级和异常委托设置走 RISC-V 异常交付逻辑。本次交到 S 态，QEMU 将异常原因写入 `scause`，把原 PC 写入 `sepc`，再根据 `stvec` 更新来宾 PC 并切换到 S 态。B 随后停在 `__alltraps`，确认交付的是这次 U 态 `ecall`。图 1 的 `$esi=8` 是宿主助手的入参，图 2 的 `scause=8` 是交付后的来宾寄存器值。 [CPU 执行循环](https://github.com/qemu/qemu/blob/v8.2.2/accel/tcg/cpu-exec.c#L665-L714) · [RISC-V 异常交付](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/cpu_helper.c#L1612-L1679)
+
+#### sret 的返回地址和特权级
+
+**`helper_sret` 负责执行异常返回。** uCore 处理系统调用时先将帧里的 `epc` 推进 4 字节，再由返回汇编写回 `sepc`。QEMU 的 `trans_sret` 在翻译阶段生成对 `helper_sret` 的调用，并安排退出当前翻译块。执行助手时，QEMU 按来宾的 `SPP` 恢复特权级，取 `sepc` 作为返回地址。B 在 `sret` 前读到 `sepc=0x80012c`，实际返回后也读到 `pc=0x80012c`，确认恢复后的执行位置。 [uCore 的 ecall 处理](../code/kern/trap/trap.c#L106) · [QEMU 的 sret 翻译](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/insn_trans/trans_privileged.c.inc#L71-L87) · [sret 的运行时助手](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/op_helper.c#L245-L293)
+
+### TCG 与 Lab 2 的联系
+
+TCG（Tiny Code Generator）让 QEMU 在运行时把来宾指令转成宿主能执行的代码。QEMU 先**取指并解码**，再生成 **TCG 中间操作**，由 x86-64 后端生成**宿主机器码**并执行。生成代码按翻译块（TB）组织，来宾执行位置与 CPU 状态匹配时可以复用。图 1 的 `bt 3` 中，`helper_raise_exception` 的调用者地址落在 `code_gen_buffer`，说明**动态生成的宿主代码正在调用 C 助手**。 [TCG 中间表示](https://www.qemu.org/docs/master/devel/tcg-ops.html) · [翻译块的执行与复用](https://www.qemu.org/docs/master/devel/tcg.html)
+
+Lab 2 同样在 TCG 执行环境下观察 QEMU。一次访存先涉及**指令翻译**，生成能执行这条 RISC-V 访存指令的宿主代码。生成的代码真正访存时，还会涉及**地址翻译**，把来宾虚拟地址映射到来宾物理地址。Lab 2 跟踪软件 TLB 需要填充时的页表走查，Lab 5 跟踪 `ecall` 和 `sret` 对来宾寄存器和特权级的影响。 [Lab 2 双层 GDB 实验](../docs/course/lab2/lab2_4_qemu_mmu_debug.md) · [QEMU 的 RISC-V TLB 填充](https://github.com/qemu/qemu/blob/v8.2.2/target/riscv/cpu_helper.c#L1206-L1289)
+
 
 ## 五、整机验证与迭代
 

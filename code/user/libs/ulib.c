@@ -2,6 +2,7 @@
 #include <syscall.h>
 #include <stdio.h>
 #include <ulib.h>
+#include <string.h>
 
 void
 exit(int error_code) {
@@ -16,6 +17,11 @@ fork(void) {
 }
 
 int
+fork_job(uint32_t estimate_ticks, uint32_t weight) {
+    return sys_fork_job(estimate_ticks, weight);
+}
+
+int
 wait(void) {
     return sys_wait(0, NULL);
 }
@@ -23,6 +29,11 @@ wait(void) {
 int
 waitpid(int pid, int *store) {
     return sys_wait(pid, store);
+}
+
+int
+exec(const char *name, const unsigned char *binary, size_t size) {
+    return sys_exec(name, strlen(name), binary, size);
 }
 
 void
@@ -49,6 +60,11 @@ print_pgdir(void) {
 unsigned int
 gettime_msec(void) {
     return (unsigned int)sys_gettime();
+}
+
+unsigned int
+getcpu_msec(void) {
+    return (unsigned int)sys_getcpu();
 }
 
 void

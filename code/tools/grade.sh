@@ -25,7 +25,6 @@ make_print() {
 
 ## command tools
 awk='awk'
-bc='bc'
 date='date'
 grep='grep'
 rm='rm -f'
@@ -36,7 +35,6 @@ sym_table='obj/kernel.sym'
 
 ## gdb & gdbopts
 gdb="$(make_print GDB)"
-gdbport='1234'
 
 gdb_in="$(make_print GRADE_GDB_IN)"
 
@@ -46,8 +44,13 @@ qemu="$(make_print qemu)"
 qemu_out="$(make_print GRADE_QEMU_OUT)"
 
 if $qemu -nographic -help | grep -q '^-gdb'; then
-    qemugdb="-gdb tcp::$gdbport"
+    # Each grading copy has a private working directory. Leave an interactive
+    # make debug session (and other concurrent graders) on its own endpoint.
+    gdbtarget=./.grade.sock
+    qemugdb="-gdb unix:$gdbtarget,server=on,wait=off"
 else
+    gdbport="$(make_print GDB_PORT)"
+    gdbtarget="127.0.0.1:$gdbport"
     qemugdb="-s -p $gdbport"
 fi
 
@@ -89,7 +92,7 @@ show_final() {
 
 show_time() {
     t1=$(get_time)
-    time=`echo "scale=1; ($t1-$t0)/1" | $sed 's/.N/.0/g' | $bc 2> /dev/null`
+    time=$($awk -v start="$t0" -v end="$t1" 'BEGIN { printf "%.1f", end - start }')
     echo "(${time}s)"
 }
 
@@ -148,7 +151,7 @@ run_qemu() {
         brkaddr=`$grep " $brkfun\$" $sym_table | $sed -e's/ .*$//g'`
         brkaddr_phys=`echo $brkaddr | sed "s/^c0/00/g"`
         (
-            echo "target remote localhost:$gdbport"
+            echo "target remote $gdbtarget"
             echo "break *0x$brkaddr"
             if [ "$brkaddr" != "$brkaddr_phys" ]; then
                 echo "break *0x$brkaddr_phys"
@@ -325,7 +328,7 @@ swapimg=$(make_print swapimg)
 
 ## set default qemu-options
 # qemuopts="-hda $osimg -drive file=$swapimg,media=disk,cache=writeback"
-qemuopts="-machine virt -nographic -bios default -device loader,file=bin/ucore.img,addr=0x80200000"
+qemuopts="-machine virt -nographic -bios default -kernel $osimg"
 
 ## set break-function, default is readline
 brkfun=readline

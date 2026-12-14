@@ -2,6 +2,9 @@
 #define __KERN_DRIVER_CLOCK_H__
 
 #include <defs.h>
+#include <unistd.h>
+
+#define TICK_CYCLES (TIME_COUNTS_PER_MSEC * TICK_MSEC)
 
 extern volatile size_t ticks;
 

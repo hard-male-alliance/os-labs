@@ -10,6 +10,7 @@
 #include <pmm.h>
 #include <dtb.h>
 #include <vmm.h>
+#include <sched.h>
 #include <proc.h>
 #include <kmonitor.h>
 
@@ -37,10 +38,13 @@ int kern_init(void)
     idt_init(); // init interrupt descriptor table
 
     vmm_init(); // init virtual memory management
+    // proc_init creates init via do_fork -> wakeup_proc. Its very first
+    // enqueue already needs a policy and a fully initialized run queue.
     sched_init();
-    proc_init(); // init process table
+    proc_init();
 
-    clock_init();  // init clock interrupt
+    // The timer may now charge a tick to current, initially idle.
+    clock_init();
     intr_enable(); // enable irq interrupt
 
     cpu_idle(); // run idle process

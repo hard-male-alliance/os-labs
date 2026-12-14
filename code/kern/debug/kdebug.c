@@ -10,12 +10,14 @@
 void print_kerninfo(void) {
     extern char etext[], edata[], end[], kern_init[];
     cprintf("Special kernel symbols:\n");
-    cprintf("  entry  0x%08x (virtual)\n", kern_init);
-    cprintf("  etext  0x%08x (virtual)\n", etext);
-    cprintf("  edata  0x%08x (virtual)\n", edata);
-    cprintf("  end    0x%08x (virtual)\n", end);
-    cprintf("Kernel executable memory footprint: %dKB\n",
-            (end - kern_init + 1023) / 1024);
+    // The upper Sv39 alias matters when comparing boot output with the
+    // linker's virtual symbols or placing a breakpoint after paging starts.
+    cprintf("  entry  %p (virtual)\n", (void *)kern_init);
+    cprintf("  etext  %p (virtual)\n", (void *)etext);
+    cprintf("  edata  %p (virtual)\n", (void *)edata);
+    cprintf("  end    %p (virtual)\n", (void *)end);
+    cprintf("Kernel executable memory footprint: %lluKB\n",
+            ((uintptr_t)end - (uintptr_t)kern_init + 1023) / 1024);
 }
 
 /* *

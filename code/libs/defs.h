@@ -11,6 +11,7 @@
 
 /* Represents true-or-false values */
 typedef long long bool;
+enum { false = 0, true = 1 };
 
 /* Explicitly-sized versions of integer types */
 typedef char int8_t;
@@ -29,11 +30,7 @@ typedef unsigned long long uint64_t;
   typedef int32_t sint_t;
 #endif
 
-/* *
- * Pointers and addresses are 32 bits long.
- * We use pointer types to represent addresses,
- * uintptr_t to represent the numerical values of addresses.
- * */
+/* Integer forms of pointers track XLEN, including RV64 kernel addresses. */
 typedef sint_t intptr_t;
 typedef uint_t uintptr_t;
 

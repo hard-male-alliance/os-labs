@@ -25,13 +25,19 @@ void __noreturn __panic(const char *file, int line, const char *fmt, ...);
 
 void __noreturn exit(int error_code);
 int fork(void);
+// fork with scheduling hints in force from the first dispatch. Zero means
+// unknown CPU burst or unit weight. The child still receives fork's usual 0.
+int fork_job(uint32_t estimate_ticks, uint32_t weight);
 int wait(void);
 int waitpid(int pid, int *store);
+int exec(const char *name, const unsigned char *binary, size_t size);
 void yield(void);
 int kill(int pid);
 int getpid(void);
 void print_pgdir(void);
 unsigned int gettime_msec(void);
+// CPU service since this task was created, excluding time off the CPU.
+unsigned int getcpu_msec(void);
 void lab6_setpriority(uint32_t priority);
 
 #endif /* !__USER_LIBS_ULIB_H__ */

@@ -6,10 +6,16 @@ UV ?= uv
 PYTHON ?= $(UV) run --locked python
 
 .DEFAULT_GOAL := all
-.PHONY: all clean qemu debug gdb compdb doctor smoke
+# Top-level goals can request different images in the same code/bin. Each
+# sub-make still inherits the jobserver and compiles that image in parallel.
+.NOTPARALLEL:
+.PHONY: all clean qemu debug gdb grade compdb doctor smoke
 
-all clean qemu debug gdb:
+all clean qemu debug gdb grade:
 	$(MAKE) -C $(LAB) $(if $(filter all,$@),TARGETS,$@)
+
+build-% run-nox-%:
+	$(MAKE) -C $(LAB) $@
 
 # Generate indexing commands from the real build instead of duplicating flags.
 compdb:

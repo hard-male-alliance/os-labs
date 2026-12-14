@@ -14,7 +14,7 @@ static void
 spin_delay(void)
 {
      int i;
-     volatile int j;
+     volatile int j = 0;
      for (i = 0; i != 200; ++ i)
      {
           j = !j;

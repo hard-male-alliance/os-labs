@@ -5,33 +5,17 @@
 #include <defs.h>
 #endif
 
-// A linear address 'la' has a three-part structure as follows:
-//
-// +--------10------+-------10-------+---------12----------+
-// | Page Directory |   Page Table   | Offset within Page  |
-// |      Index     |     Index      |                     |
-// +----------------+----------------+---------------------+
-//  \--- PDX(la) --/ \--- PTX(la) --/ \---- PGOFF(la) ----/
-//  \----------- PPN(la) -----------/
-//
-// The PDX, PTX, PGOFF, and PPN macros decompose linear addresses as shown.
-// To construct a linear address la from PDX(la), PTX(la), and PGOFF(la),
-// use PGADDR(PDX(la), PTX(la), PGOFF(la)).
-
-// RISC-V uses 32-bit virtual address to access 34-bit physical address!
-// Sv32 page table entry:
-// +---------12----------+--------10-------+---2----+-------8-------+
-// |       PPN[1]        |      PPN[0]     |Reserved|D|A|G|U|X|W|R|V|
-// +---------12----------+-----------------+--------+---------------+
-
 /*
- * RV32Sv32 page table entry:
- * | 31 10 | 9             7 | 6 | 5 | 4  1 | 0
- *    PFN    reserved for SW   D   R   TYPE   V
+ * Sv39 (RV64), 4 KiB leaf:
+ *  63         39 38       30 29       21 20       12 11          0
+ * +-------------+-----------+-----------+-----------+-------------+
+ * | sign of b38 | VPN[2]    | VPN[1]    | VPN[0]    | page offset |
+ * +-------------+-----------+-----------+-----------+-------------+
+ *                 PDX1        PDX0        PTX         PGOFF
  *
- * RV64Sv39 / RV64Sv48 page table entry:
- * | 63           48 | 47 10 | 9             7 | 6 | 5 | 4  1 | 0
- *   reserved for HW    PFN    reserved for SW   D   R   TYPE   V
+ * Each index picks one of 512 eight-byte slots. A non-leaf stores the
+ * next table's physical page number; a leaf encountered early maps a
+ * 1 GiB or 2 MiB page. Bits 9:8 in either form are reserved for software.
  */
 
 // page directory index
@@ -78,6 +62,7 @@
 #define PTE_G 0x020    // Global
 #define PTE_A 0x040    // Accessed
 #define PTE_D 0x080    // Dirty
+#define PTE_COW 0x100  // Originally writable private mapping
 #define PTE_SOFT 0x300 // Reserved for Software
 
 #define PAGE_TABLE_DIR (PTE_V)

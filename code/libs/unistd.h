@@ -3,6 +3,11 @@
 
 #define T_SYSCALL 0x80
 
+/* QEMU virt: rdtime advances at 10 MHz independently of CPU speed.
+ * The fork_job hint and SYS_gettime counter use whole scheduler ticks. */
+#define TIME_COUNTS_PER_MSEC 10000U
+#define TICK_MSEC 10U
+
 /* syscall number */
 #define SYS_exit 1
 #define SYS_fork 2
@@ -22,6 +27,8 @@
 #define SYS_pgdir 31
 /*only for lab6*/
 #define SYS_lab6_set_priority 255
+#define SYS_fork_job 256
+#define SYS_getcpu 257
 
 /* SYS_fork flags */
 #define CLONE_VM 0x00000100     // set if VM shared between processes

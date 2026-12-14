@@ -1,14 +1,24 @@
 PROJ	:= lab6
+# A single invocation may request several boot configurations. Finish each
+# before letting the next recursive make replace bin/kernel and bin/ucore.img.
+ifneq ($(word 2,$(MAKECMDGOALS)),)
+.NOTPARALLEL:
+endif
 EMPTY	:=
 SPACE	:= $(EMPTY) $(EMPTY)
 SLASH	:= /
 
 V       := @
 
-# try to infer the correct GCCPREFX
-ifndef GCCPREFIX
-GCCPREFIX := riscv64-unknown-elf-
+# Select a policy once at boot. An explicit prefix still takes precedence.
+GCCPREFIX ?= $(if $(shell command -v riscv64-unknown-elf-gcc),riscv64-unknown-elf-,riscv64-linux-gnu-)
+SCHED ?= stride
+POLICIES := rr stride
+ifeq ($(filter $(SCHED),$(POLICIES)),)
+$(error SCHED must be one of: $(POLICIES))
 endif
+POLICY := $(if $(filter rr,$(SCHED)),default,$(SCHED))_sched_class
+GDB_PORT ?= 1234
 
 # try to infer the correct QEMU
 ifndef QEMU
@@ -30,7 +40,7 @@ endif
 HOSTCC		:= gcc
 HOSTCFLAGS	:= -Wall -O2
 
-GDB		:= $(GCCPREFIX)gdb
+GDB ?= $(if $(shell command -v $(GCCPREFIX)gdb),$(GCCPREFIX)gdb,gdb-multiarch)
 
 CC		:= $(GCCPREFIX)gcc
 CFLAGS  := -mcmodel=medany -O2 -std=gnu99 -Wno-unused
@@ -68,6 +78,7 @@ include tools/function.mk
 listf_cc = $(call listf,$(1),$(CTYPE))
 
 USER_PREFIX	:= __user_
+RUN_PREFIX	:= _binary_$(OBJDIR)_$(USER_PREFIX)
 
 # for cc
 add_files_cc = $(call add_files,$(1),$(CC),$(CFLAGS) $(3),$(2),$(4))
@@ -157,6 +168,13 @@ KSRCDIR		+= kern/init \
 			   kern/syscall
 
 KCFLAGS		+= $(addprefix -I,$(KINCLUDE))
+KCFLAGS		+= -DSCHED_CLASS=$(POLICY)
+ifneq ($(QUANTUM),)
+KCFLAGS		+= -DMAX_TIME_SLICE=$(QUANTUM)
+endif
+ifneq ($(PROGRAM),)
+KCFLAGS		+= -DTEST=$(PROGRAM) -DTESTSTART=$(RUN_PREFIX)$(PROGRAM)_out_start -DTESTSIZE=$(RUN_PREFIX)$(PROGRAM)_out_size
+endif
 
 $(call add_files_cc,$(call listf_cc,$(KSRCDIR)),kernel,$(KCFLAGS))
 
@@ -192,6 +210,22 @@ $(call create_target,ucore.img)
 
 $(call finish_all)
 
+# Make does not track command-line flags. Change a stamp only when its input
+# changes: switching policy or user image must never run the previous ELF,
+# and repeating the same invocation should leave the entire build intact.
+.PHONY: FORCE
+$(OBJDIR)/.policy: config := $(POLICY)
+$(OBJDIR)/.program: config := $(PROGRAM)
+$(OBJDIR)/.slice: config := $(QUANTUM)
+$(OBJDIR)/.flags: config := $(CC) $(CFLAGS)
+$(OBJDIR)/.policy $(OBJDIR)/.program $(OBJDIR)/.slice $(OBJDIR)/.flags: FORCE | $(OBJDIR)/
+	@printf '%s\n' '$(config)' | cmp -s - $@ || printf '%s\n' '$(config)' > $@
+
+$(OBJDIR)/kern/schedule/sched.o: $(OBJDIR)/.policy
+$(OBJDIR)/kern/process/proc.o: $(OBJDIR)/.program
+$(filter $(OBJDIR)/kern/schedule/%,$(ALLOBJS)): $(OBJDIR)/.slice
+$(ALLOBJS): $(OBJDIR)/.flags
+
 IGNORE_ALLDEPS	= clean \
 				  dist-clean \
 				  grade \
@@ -211,45 +245,34 @@ TARGETS: $(TARGETS)
 
 .DEFAULT_GOAL := TARGETS
 
-QEMUOPTS = -hda $(UCOREIMG) -drive file=$(SWAPIMG),media=disk,cache=writeback
+QEMUOPTS = -machine virt -nographic -bios default -kernel $(UCOREIMG) $(QEMU_EXTRA)
 
-.PHONY: qemu spike
-qemu: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
-#	$(V)$(QEMU) -kernel $(UCOREIMG) -nographic
-	$(V)$(QEMU) \
-		-machine virt \
-		-nographic \
-		-bios default \
-		-device loader,file=$(UCOREIMG),addr=0x80200000
+.PHONY: qemu spike debug gdb
+qemu: $(UCOREIMG)
+	$(V)$(QEMU) $(QEMUOPTS)
 
-debug: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
-	$(V)$(QEMU) \
-		-machine virt \
-		-nographic \
-		-bios default \
-		-device loader,file=$(UCOREIMG),addr=0x80200000\
-		-s -S
+debug: $(UCOREIMG)
+	$(V)$(QEMU) $(QEMUOPTS) -gdb tcp:127.0.0.1:$(GDB_PORT) -S
 
 gdb:
-	riscv64-unknown-elf-gdb \
+	$(GDB) \
     -ex 'file bin/kernel' \
     -ex 'set arch riscv:rv64' \
-    -ex 'target remote localhost:1234'
+    -ex 'target remote 127.0.0.1:$(GDB_PORT)'
 
 spike: $(UCOREIMG)
 	$(V)$(SPIKE) $(UCOREIMG)
 
-RUN_PREFIX	:= _binary_$(OBJDIR)_$(USER_PREFIX)
 MAKEOPTS	:= --quiet --no-print-directory
 
 run-%: build-%
 	$(V)$(SPIKE) $(UCOREIMG)
 
 run-nox-%: build-%
-	$(V)$(QEMU) -serial mon:stdio $(QEMUOPTS) -nographic
+	$(V)$(QEMU) $(QEMUOPTS)
 
-build-%: touch
-	$(V)$(MAKE) $(MAKEOPTS) "DEFS+=-DTEST=$* -DTESTSTART=$(RUN_PREFIX)$*_out_start -DTESTSIZE=$(RUN_PREFIX)$*_out_size"
+build-%:
+	$(V)$(MAKE) $(MAKEOPTS) PROGRAM=$* TARGETS
 
 .PHONY: grade touch
 
@@ -259,18 +282,14 @@ HANDIN			:= proj$(PROJ)-handin.tar.gz
 
 TOUCH_FILES		:= kern/process/proc.c
 
-MAKEOPTS		:= --quiet --no-print-directory
-
-GRADE_TMP	:= /tmp/lab6_grade
-
 grade:
-	$(V)$(MAKE) $(MAKEOPTS) clean
-	$(V)$(RM) -rf $(GRADE_TMP)
-	$(V)$(MKDIR) $(GRADE_TMP)
-	$(V)tar -C . --exclude=.git --exclude=.vscode --exclude=vcs -cf - . | tar -C $(GRADE_TMP) -xf -
-	$(V)python3 tools/inject.py $(GRADE_TMP)
-	$(V)cd $(GRADE_TMP) && $(SH) tools/grade.sh
-	$(V)$(RM) -rf $(GRADE_TMP)
+	$(V)$(MKDIR) ../.temp
+	$(V)set -eu; grade_dir=$$(mktemp -d ../.temp/lab6-grade.XXXXXX); \
+	trap 'rm -rf "$$grade_dir"' EXIT; \
+	tar --exclude=./obj --exclude=./bin -cf "$$grade_dir/source.tar" .; \
+	tar -C "$$grade_dir" -xf "$$grade_dir/source.tar"; \
+	python3 tools/inject.py "$$grade_dir"; \
+	(cd "$$grade_dir" && $(SH) tools/grade.sh)
 
 touch:
 	$(V)$(foreach f,$(TOUCH_FILES),$(TOUCH) $(f))

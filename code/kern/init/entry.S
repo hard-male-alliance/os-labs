@@ -4,42 +4,36 @@
     .section .text,"ax",%progbits
     .globl kern_entry
 kern_entry:
-    # a0: hartid
-    # a1: dtb physical address
-    # save hartid and dtb address
-    la t0, boot_hartid
-    sd a0, 0(t0)
-    la t0, boot_dtb
-    sd a1, 0(t0)
+    # OpenSBI passes a0 = hart ID and a1 = physical DTB address. Before
+    # translation, a PC-relative address (lla) resolves to physical RAM
+    # even though the linker placed every symbol in the higher half.
+    lla     t0, boot_hartid
+    sd      a0, 0(t0)
+    lla     t0, boot_dtb
+    sd      a1, 0(t0)
 
-    # t0 := 三级页表的虚拟地址
-    lui     t0, %hi(boot_page_table_sv39)
-    # t1 := 0xffffffff40000000 即虚实映射偏移量
-    li      t1, 0xffffffffc0000000 - 0x80000000
-    # t0 减去虚实映射偏移量 0xffffffff40000000，变为三级页表的物理地址
-    sub     t0, t0, t1
-    # t0 >>= 12，变为三级页表的物理页号
-    srli    t0, t0, 12
-
-    # t1 := 8 << 60，设置 satp 的 MODE 字段为 Sv39
+    # satp takes a physical page NUMBER, not a byte address. MODE=8
+    # selects Sv39; ASID stays zero for all tasks on this single hart.
+    lla     t0, boot_page_table_sv39
+    srli    t0, t0, PGSHIFT
     li      t1, 8 << 60
-    # 将刚才计算出的预设三级页表物理页号附加到 satp 中
     or      t0, t0, t1
-    # 将算出的 t0(即新的MODE|页表基址物理页号) 覆盖到 satp 中
     csrw    satp, t0
-    # 使用 sfence.vma 指令刷新 TLB
     sfence.vma
-    # 从此，我们给内核搭建出了一个完美的虚拟内存空间！
-    #nop # 可能映射的位置有些bug。。插入一个nop
-    
-    # 我们在虚拟内存空间中：随意将 sp 设置为虚拟地址！
-    lui sp, %hi(bootstacktop)
 
-    # 我们在虚拟内存空间中：随意跳转到虚拟地址！
-    # 跳转到 kern_init
-    lui t0, %hi(kern_init)
-    addi t0, t0, %lo(kern_init)
-    jr t0
+    # Enabling translation does not move the PC. Fetch through the
+    # identity alias until an *absolute* jump reaches the upper alias.
+    lui     t0, %hi(.Lhigher_half)
+    addi    t0, t0, %lo(.Lhigher_half)
+    jr      t0
+.Lhigher_half:
+    # Drop root slot 2 before new address spaces copy this page table.
+    # PC-relative addresses now refer to kernel virtual addresses.
+    lla     t0, boot_page_table_sv39
+    sd      zero, 2 * 8(t0)
+    sfence.vma
+    lla     sp, bootstacktop
+    tail    kern_init
 
 .section .data
     # .align 2^12
@@ -50,21 +44,19 @@ bootstack:
     .global bootstacktop
 bootstacktop:
 
-.section .data
-    # 由于我们要把这个页表放到一个页里面，因此必须 12 位对齐
+    # Each Sv39 root leaf maps 1 GiB. Both aliases point to the same
+    # RAM at 0x80000000; 0xcf sets V,R,W,X,A,D and leaves U clear.
     .align PGSHIFT
     .global boot_page_table_sv39
-# 分配 4KiB 内存给预设的三级页表
 boot_page_table_sv39:
-    # 0xffffffff_c0000000 map to 0x80000000 (1G)
-    # 前 511 个页表项均设置为 0 ，因此 V=0 ，意味着是空的(unmapped)
-    .zero 8 * 511
-    # 设置最后一个页表项，PPN=0x80000，标志位 VRWXAD 均为 1
-    .quad (0x80000 << 10) | 0xcf # VRWXAD
+    .zero 8 * 2
+    .quad (0x80000 << 10) | 0xcf   # slot 2: temporary identity map
+    .zero 8 * 508
+    .quad (0x80000 << 10) | 0xcf   # slot 511: 0xffffffffc0000000
 
+    .global boot_hartid
 boot_hartid:
     .quad 0
     .global boot_dtb
 boot_dtb:
     .quad 0
-    .global boot_hartid

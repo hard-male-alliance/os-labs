@@ -9,9 +9,9 @@ PYTHON ?= $(UV) run --locked python
 # Top-level goals can request different images in the same code/bin. Each
 # sub-make still inherits the jobserver and compiles that image in parallel.
 .NOTPARALLEL:
-.PHONY: all clean qemu debug gdb grade compdb doctor smoke
+.PHONY: all clean qemu debug gdb grade replay compare quantum shares stress compdb doctor smoke
 
-all clean qemu debug gdb grade:
+all clean qemu debug gdb grade replay compare quantum shares stress:
 	$(MAKE) -C $(LAB) $(if $(filter all,$@),TARGETS,$@)
 
 build-% run-nox-%:

@@ -21,6 +21,9 @@ void sched_init(void)
     sched_class = &SCHED_CLASS;
     sched_class->init(&rq);
     cprintf("sched class: %s\n", sched_class->name);
+#ifdef SCHED_REPLAY
+    sched_replay();
+#endif
 }
 
 // Report once, after reaping: an SBI console call per tick would change the

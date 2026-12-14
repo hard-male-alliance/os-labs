@@ -172,6 +172,9 @@ KCFLAGS		+= -DSCHED_CLASS=$(POLICY)
 ifneq ($(QUANTUM),)
 KCFLAGS		+= -DMAX_TIME_SLICE=$(QUANTUM)
 endif
+ifeq ($(REPLAY),1)
+KCFLAGS		+= -DSCHED_REPLAY
+endif
 ifneq ($(PROGRAM),)
 KCFLAGS		+= -DTEST=$(PROGRAM) -DTESTSTART=$(RUN_PREFIX)$(PROGRAM)_out_start -DTESTSIZE=$(RUN_PREFIX)$(PROGRAM)_out_size
 endif
@@ -214,7 +217,7 @@ $(call finish_all)
 # changes: switching policy or user image must never run the previous ELF,
 # and repeating the same invocation should leave the entire build intact.
 .PHONY: FORCE
-$(OBJDIR)/.policy: config := $(POLICY)
+$(OBJDIR)/.policy: config := $(POLICY):$(REPLAY)
 $(OBJDIR)/.program: config := $(PROGRAM)
 $(OBJDIR)/.slice: config := $(QUANTUM)
 $(OBJDIR)/.flags: config := $(CC) $(CFLAGS)
@@ -247,7 +250,7 @@ TARGETS: $(TARGETS)
 
 QEMUOPTS = -machine virt -nographic -bios default -kernel $(UCOREIMG) $(QEMU_EXTRA)
 
-.PHONY: qemu spike debug gdb
+.PHONY: qemu spike debug gdb replay compare quantum shares stress
 qemu: $(UCOREIMG)
 	$(V)$(QEMU) $(QEMUOPTS)
 
@@ -273,6 +276,31 @@ run-nox-%: build-%
 
 build-%:
 	$(V)$(MAKE) $(MAKEOPTS) PROGRAM=$* TARGETS
+
+replay:
+	$(V)$(MAKE) $(MAKEOPTS) REPLAY=1 PROGRAM=hello qemu
+
+# Grouped measurements use a fixed guest instruction clock. Both the single
+# qemu target and the course grader keep the regular wall-clock default.
+MEASURE_CLOCK = $(or $(QEMU_EXTRA),-icount shift=3,align=off,sleep=off)
+RESULTS = python3 tools/sched_results.py $(if $(filter 1,$(RAW)),--raw)
+
+compare: algorithms := $(POLICIES)
+compare: workload := schedmix
+shares: algorithms := rr stride lottery cfs
+shares: workload := schedshare
+stress: algorithms := $(POLICIES)
+stress: workload := schedtree
+compare shares stress:
+	$(V)set -e; for policy in $(algorithms); do \
+		$(MAKE) $(MAKEOPTS) SCHED=$$policy PROGRAM=$(workload) QEMU_EXTRA='$(MEASURE_CLOCK)' qemu; \
+	done | $(RESULTS) $(workload) $(algorithms)
+
+QUANTA := 1 5 10
+quantum:
+	$(V)set -e; for q in $(QUANTA); do \
+		$(MAKE) $(MAKEOPTS) SCHED=rr QUANTUM=$$q PROGRAM=schedmix QEMU_EXTRA='$(MEASURE_CLOCK)' qemu; \
+	done | $(RESULTS) schedmix $(foreach q,$(QUANTA),rr)
 
 .PHONY: grade touch
 

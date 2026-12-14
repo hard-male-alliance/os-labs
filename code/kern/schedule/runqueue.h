@@ -99,4 +99,6 @@ static inline struct proc_struct *rq_dispatch(struct run_queue *rq, const struct
     return next;
 }
 
+void sched_replay(void);
+
 #endif

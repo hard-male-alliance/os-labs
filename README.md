@@ -3,6 +3,20 @@
 This repository separates shared tooling from individual course submissions.
 The course delivery requirements are in [docs/course-delivery.md](docs/course-delivery.md).
 
+## Lab 6: process scheduling
+
+[Chinese report](report/report.md) · [Prompt specifications](report/prompt.md) ·
+[Printable edition](report/lab6.pdf) · [Measurements](report/evidence/) ·
+[Scheduler sources](code/kern/schedule/)
+
+On this branch, `make qemu` runs the course `priority` workload with Stride.
+Use `make qemu SCHED=rr` to compare RR and `make grade` to run the course tests.
+`make replay` checks the policies against controlled scheduling histories.
+`make -j8 compare quantum shares stress` runs the live workload matrices and
+saves the serial samples used for each table in `code/obj/*-serial.log`.
+See the [run guide](report/report.md#run) for the Docker environment and the
+[GDB walkthrough](report/report.md#gdb) for one complete preemption.
+
 ## Branch layout
 
 - `main`: shared uv configuration, locked Python dependencies, formatting rules,

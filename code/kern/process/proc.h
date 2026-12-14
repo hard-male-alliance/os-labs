@@ -71,6 +71,17 @@ struct proc_struct
 
     uint64_t runtime;                       // Time actually on CPU, in rdtime units
     uint32_t burst_estimate;                // Optional job size hint in ticks; 0 = unknown
+    // A boot uses exactly one policy. Its scratch state lives with the PCB,
+    // including across sleeps, and needs neither allocation nor a PID lookup.
+    union
+    {
+        uint64_t ready_since;
+        struct
+        {
+            uint32_t level, boost_epoch;
+            uint64_t level_end;
+        };
+    };
 };
 
 #define PF_EXITING 0x00000001 // getting shutdown

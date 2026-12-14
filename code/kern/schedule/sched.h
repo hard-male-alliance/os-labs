@@ -11,6 +11,7 @@
 #if MAX_TIME_SLICE < 1
 #error "A quantum must contain at least one tick"
 #endif
+#define MLFQ_LEVELS 3
 
 struct proc_struct;
 
@@ -44,8 +45,15 @@ struct run_queue
     // policy compare a new arrival with the incumbent without global current.
     struct proc_struct *running;
     uint64_t ticks, dispatches, switches;
-    uint32_t stride_base, stride_quantum;
-    uint64_t stride_charge;
+    union
+    {
+        struct
+        {
+            uint32_t stride_base, stride_quantum;
+            uint64_t stride_charge;
+        };
+        list_entry_t levels[MLFQ_LEVELS];
+    };
 };
 
 void sched_init(void);

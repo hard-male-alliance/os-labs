@@ -13,7 +13,7 @@ V       := @
 # Select a policy once at boot. An explicit prefix still takes precedence.
 GCCPREFIX ?= $(if $(shell command -v riscv64-unknown-elf-gcc),riscv64-unknown-elf-,riscv64-linux-gnu-)
 SCHED ?= stride
-POLICIES := rr stride
+POLICIES := rr stride fifo sjf srtf hrrn prio mlfq
 ifeq ($(filter $(SCHED),$(POLICIES)),)
 $(error SCHED must be one of: $(POLICIES))
 endif

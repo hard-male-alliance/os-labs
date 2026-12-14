@@ -1,0 +1,10 @@
+starter (3 identical runs)
+merge: spine=2045 stack_delta_bytes=65440 instret_delta=56286
+turns: tasks=5 draws=50000 instret_delta=9119882 sum=4583311678
+turns: tasks=64 draws=50000 instret_delta=17189853 sum=41051462672
+turns: tasks=1024 draws=50000 instret_delta=26457250 sum=641015934720
+submitted (3 identical runs)
+merge: spine=2045 stack_delta_bytes=24 instret_delta=38908
+turns: tasks=5 draws=50000 instret_delta=8353241 sum=4583311678
+turns: tasks=64 draws=50000 instret_delta=14063873 sum=41051462672
+turns: tasks=1024 draws=50000 instret_delta=20733817 sum=641015934720

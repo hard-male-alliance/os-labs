@@ -1,0 +1,190 @@
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 577 240 337
+batch B 5 1 30 1 46 76 30 46
+batch C 6 4 240 2 75 614 240 374
+batch D 7 1 20 4 123 144 20 124
+batch E 8 2 80 5 142 322 80 242
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 27 47 20 27
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=29 switches=26 ready=0
+init check memory pass.
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 617 240 377
+batch B 5 1 30 1 46 76 30 46
+batch C 6 4 240 2 75 416 240 176
+batch D 7 1 20 4 123 144 20 124
+batch E 8 2 80 5 142 322 80 242
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 27 47 20 27
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=31 switches=23 ready=0
+init check memory pass.
+sched class: fifo_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 246 240 6
+batch B 5 1 30 1 245 275 30 245
+batch C 6 4 240 2 274 514 240 274
+batch D 7 1 20 4 513 533 20 513
+batch E 8 2 80 5 532 612 80 532
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 241 240 1
+late S 10 5 20 21 219 240 20 220
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=15 switches=15 ready=0
+init check memory pass.
+sched class: sjf_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 137 377 240 137
+batch B 5 1 30 1 25 55 30 25
+batch C 6 4 240 2 374 614 240 374
+batch D 7 1 20 4 2 22 20 2
+batch E 8 2 80 5 51 131 80 51
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 241 240 1
+late S 10 5 20 21 219 240 20 220
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=19 switches=19 ready=0
+init check memory pass.
+sched class: srtf_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 137 377 240 137
+batch B 5 1 30 1 25 55 30 25
+batch C 6 4 240 2 374 614 240 374
+batch D 7 1 20 4 2 22 20 2
+batch E 8 2 80 5 51 131 80 51
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 1 21 20 1
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=19 switches=19 ready=0
+init check memory pass.
+sched class: hrrn_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 246 240 6
+batch B 5 1 30 1 265 295 30 265
+batch C 6 4 240 2 374 614 240 374
+batch D 7 1 20 4 242 262 20 242
+batch E 8 2 80 5 291 372 80 292
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 241 240 1
+late S 10 5 20 21 219 240 20 220
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=16 switches=16 ready=0
+init check memory pass.
+sched class: prio_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 327 617 240 377
+batch B 5 1 30 1 366 396 30 366
+batch C 6 4 240 2 4 244 240 4
+batch D 7 1 20 4 394 414 20 394
+batch E 8 2 80 5 241 321 80 241
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 1 21 20 1
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=33 switches=21 ready=0
+init check memory pass.
+sched class: mlfq_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 617 240 377
+batch B 5 1 30 1 16 126 30 96
+batch C 6 4 240 2 35 595 240 355
+batch D 7 1 20 4 43 154 20 134
+batch E 8 2 80 5 62 292 80 212
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 7 57 20 37
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=47 switches=41 ready=0
+init check memory pass.
+sched class: lottery_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 377 617 240 377
+batch B 5 1 30 1 196 226 30 196
+batch C 6 4 240 2 45 374 240 134
+batch D 7 1 20 4 132 152 20 132
+batch E 8 2 80 5 1 131 80 51
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 27 47 20 27
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=31 switches=22 ready=0
+init check memory pass.
+sched class: cfs_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=618 tick_ms=610
+batch A 4 1 240 0 6 617 240 377
+batch B 5 1 30 1 6 286 30 256
+batch C 6 4 240 2 15 435 240 195
+batch D 7 1 20 4 43 204 20 184
+batch E 8 2 80 5 52 352 80 272
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 17 37 20 17
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=42 switches=42 ready=0
+init check memory pass.

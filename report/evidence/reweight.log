@@ -1,0 +1,57 @@
+QEMU 10.0.13; -icount shift=0,align=off,sleep=off; priority; quantum=5; single hart
+
+stride_sched_class.reweight = NULL
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "priority".
+set priority to 6
+main: fork ok,now need to wait pids.
+set priority to 1
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+child pid 7, acc 608000, time 2010
+child pid 6, acc 500000, time 2010
+child pid 5, acc 400000, time 2010
+child pid 4, acc 300000, time 2020
+child pid 3, acc 196000, time 2020
+main: pid 3, acc 196000, time 2020
+main: pid 4, acc 300000, time 2020
+main: pid 5, acc 400000, time 2020
+main: pid 6, acc 500000, time 2020
+main: pid 7, acc 608000, time 2020
+main: wait pids over
+sched result: 1 2 2 3 3
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=202 dispatches=53 switches=52 ready=0
+init check memory pass.
+
+stride_sched_class.reweight = stride_reweight
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "priority".
+set priority to 6
+main: fork ok,now need to wait pids.
+set priority to 1
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+child pid 4, acc 260000, time 2010
+child pid 7, acc 648000, time 2010
+child pid 5, acc 400000, time 2010
+child pid 6, acc 548000, time 2010
+child pid 3, acc 148000, time 2020
+main: pid 3, acc 148000, time 2020
+main: pid 4, acc 260000, time 2020
+main: pid 5, acc 400000, time 2020
+main: pid 6, acc 548000, time 2020
+main: pid 7, acc 648000, time 2020
+main: wait pids over
+sched result: 1 2 3 4 4
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=202 dispatches=53 switches=52 ready=0
+init check memory pass.

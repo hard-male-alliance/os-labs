@@ -1,0 +1,13 @@
+make -C code stress
+schedtree: quantum in ticks; dispatch and switch cover the whole boot
+policy      quantum     ticks     ready  dispatch    switch
+rr                5        84         0       271       271
+stride            5        84         0       327       327
+fifo              5        84         0       271       271
+sjf               5        84         0       278       278
+srtf              5        84         0       323       197
+hrrn              5        85         0       284       284
+prio              5        84         0       335       278
+mlfq              5        84         0       313       312
+lottery           5        85         0       306       302
+cfs               5        84         0       336       320

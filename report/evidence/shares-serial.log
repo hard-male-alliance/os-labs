@@ -1,0 +1,40 @@
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedshare".
+weights 1:2:3:4:5: window_ms=15000 submitted_ms= 0 1 2 3 4 cpu_ms= 2994 3000 3000 3000 2999
+equal weights, yield vs busy: window_ms=2000 submitted_ms= 0 1 cpu_ms= 80 1917
+schedshare pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1701 dispatches=391 switches=391 ready=0
+init check memory pass.
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedshare".
+weights 1:2:3:4:5: window_ms=15000 submitted_ms= 0 1 2 3 4 cpu_ms= 994 2000 3000 4000 4999
+equal weights, yield vs busy: window_ms=2000 submitted_ms= 0 1 cpu_ms= 80 1917
+schedshare pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1701 dispatches=396 switches=395 ready=0
+init check memory pass.
+sched class: lottery_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedshare".
+weights 1:2:3:4:5: window_ms=15000 submitted_ms= 0 1 2 3 4 cpu_ms= 1200 1550 3244 4250 4749
+equal weights, yield vs busy: window_ms=2000 submitted_ms= 0 1 cpu_ms= 44 1953
+schedshare pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1701 dispatches=374 switches=275 ready=0
+init check memory pass.
+sched class: cfs_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedshare".
+weights 1:2:3:4:5: window_ms=15000 submitted_ms= 0 1 2 3 4 cpu_ms= 1003 1999 2989 3999 4999
+equal weights, yield vs busy: window_ms=2000 submitted_ms= 0 1 cpu_ms= 996 1000
+schedshare pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1701 dispatches=1604 switches=1133 ready=0
+init check memory pass.

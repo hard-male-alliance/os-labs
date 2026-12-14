@@ -1,0 +1,13 @@
+make -C code compare
+schedmix: times in ms; quantum in ticks; dispatch and switch cover the whole boot
+policy      quantum  response      turn      wait  max-wait    late-S  dispatch    switch
+rr                5      78.4     346.6     224.6       374        27        29        26
+stride            5      78.4     315.0     193.0       377        27        31        23
+fifo              5     314.0     436.0     314.0       532       219        15        15
+sjf               5     117.8     239.8     117.8       374       219        19        19
+srtf              5     117.8     239.8     117.8       374         1        19        19
+hrrn              5     235.6     357.8     235.8       374       219        16        16
+prio              5     266.4     398.4     276.4       394         1        33        21
+mlfq              5      32.4     356.8     234.8       377         7        47        41
+lottery           5     150.2     300.0     178.0       377        27        31        22
+cfs               5      24.4     378.8     256.8       377        17        42        42

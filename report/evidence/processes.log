@@ -1,0 +1,327 @@
+make run-nox-spin SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "spin".
+I am the parent. Forking the child...
+I am the parent. Running the child...
+I am the child. spinning ...
+I am the parent.  Killing the child...
+kill returns 0
+wait returns 0
+spin may pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=16 dispatches=11 switches=11 ready=0
+init check memory pass.
+
+make run-nox-waitkill SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "waitkill".
+wait child 1.
+child 1.
+child 2.
+kill parent ok.
+user program exited with status -9
+kill child1 ok.
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=66 dispatches=32 switches=32 ready=0
+init check memory pass.
+
+make run-nox-forktest SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "forktest".
+I am child 0
+I am child 1
+I am child 2
+I am child 3
+I am child 4
+I am child 5
+I am child 6
+I am child 7
+I am child 8
+I am child 9
+I am child 10
+I am child 11
+I am child 12
+I am child 13
+I am child 14
+I am child 15
+I am child 16
+I am child 17
+I am child 18
+I am child 19
+I am child 20
+I am child 21
+I am child 22
+I am child 23
+I am child 24
+I am child 25
+I am child 26
+I am child 27
+I am child 28
+I am child 29
+I am child 30
+I am child 31
+forktest pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=5 dispatches=36 switches=36 ready=0
+init check memory pass.
+
+make run-nox-badarg SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "badarg".
+fork ok.
+badarg pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1 dispatches=15 switches=5 ready=0
+init check memory pass.
+
+make run-nox-exit SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "exit".
+I am the parent. Forking the child...
+I am parent, fork a child pid 3
+I am the parent, waiting now..
+I am the child.
+waitpid 3 ok.
+exit pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1 dispatches=12 switches=5 ready=0
+init check memory pass.
+
+make run-nox-testbss SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "testbss".
+Making sure bss works right...
+Yes, good.  Now doing a wild write off the end...
+testbss may pass.
+user fault: pid=2, cause=15, epc=0x8005c6, address=0xc02000
+user program exited with status -6
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=12 dispatches=5 switches=3 ready=0
+init check memory pass.
+
+make run-nox-matrix SCHED=rr QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "matrix".
+fork ok.
+pid 3 is running (1100 times)!.
+pid 4 is running (1100 times)!.
+pid 5 is running (1400 times)!.
+pid 6 is running (2600 times)!.
+pid 7 is running (5900 times)!.
+pid 8 is running (13100 times)!.
+pid 9 is running (23500 times)!.
+pid 10 is running (41000 times)!.
+pid 11 is running (3500 times)!.
+pid 12 is running (15400 times)!.
+pid 13 is running (41000 times)!.
+pid 14 is running (5900 times)!.
+pid 15 is running (26600 times)!.
+pid 16 is running (3500 times)!.
+pid 17 is running (26600 times)!.
+pid 18 is running (5900 times)!.
+pid 19 is running (37100 times)!.
+pid 20 is running (15400 times)!.
+pid 21 is running (3500 times)!.
+pid 22 is running (33400 times)!.
+pid 23 is running (17900 times)!.
+pid 3 done!.
+pid 4 done!.
+pid 5 done!.
+pid 6 done!.
+pid 11 done!.
+pid 16 done!.
+pid 21 done!.
+pid 7 done!.
+pid 14 done!.
+pid 18 done!.
+pid 8 done!.
+pid 12 done!.
+pid 20 done!.
+pid 23 done!.
+pid 9 done!.
+pid 17 done!.
+pid 15 done!.
+pid 22 done!.
+pid 19 done!.
+pid 13 done!.
+pid 10 done!.
+matrix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=2140 dispatches=475 switches=475 ready=0
+init check memory pass.
+
+make run-nox-spin SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "spin".
+I am the parent. Forking the child...
+I am the parent. Running the child...
+I am the child. spinning ...
+I am the parent.  Killing the child...
+kill returns 0
+wait returns 0
+spin may pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=16 dispatches=11 switches=11 ready=0
+init check memory pass.
+
+make run-nox-waitkill SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "waitkill".
+wait child 1.
+child 1.
+child 2.
+kill parent ok.
+user program exited with status -9
+kill child1 ok.
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=66 dispatches=33 switches=33 ready=0
+init check memory pass.
+
+make run-nox-forktest SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "forktest".
+I am child 0
+I am child 1
+I am child 2
+I am child 3
+I am child 4
+I am child 5
+I am child 6
+I am child 7
+I am child 8
+I am child 9
+I am child 10
+I am child 11
+I am child 12
+I am child 13
+I am child 14
+I am child 15
+I am child 16
+I am child 17
+I am child 18
+I am child 19
+I am child 20
+I am child 21
+I am child 22
+I am child 23
+I am child 24
+I am child 25
+I am child 26
+I am child 27
+I am child 28
+I am child 29
+I am child 30
+I am child 31
+forktest pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=5 dispatches=58 switches=58 ready=0
+init check memory pass.
+
+make run-nox-badarg SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "badarg".
+fork ok.
+badarg pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1 dispatches=15 switches=5 ready=0
+init check memory pass.
+
+make run-nox-exit SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "exit".
+I am the parent. Forking the child...
+I am parent, fork a child pid 3
+I am the parent, waiting now..
+I am the child.
+waitpid 3 ok.
+exit pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=1 dispatches=12 switches=5 ready=0
+init check memory pass.
+
+make run-nox-testbss SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "testbss".
+Making sure bss works right...
+Yes, good.  Now doing a wild write off the end...
+testbss may pass.
+user fault: pid=2, cause=15, epc=0x8005c6, address=0xc02000
+user program exited with status -6
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=12 dispatches=5 switches=3 ready=0
+init check memory pass.
+
+make run-nox-matrix SCHED=stride QEMU_EXTRA='-icount shift=3,align=off,sleep=off'
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "matrix".
+fork ok.
+pid 3 is running (1100 times)!.
+pid 4 is running (1100 times)!.
+pid 5 is running (1400 times)!.
+pid 6 is running (2600 times)!.
+pid 7 is running (5900 times)!.
+pid 8 is running (13100 times)!.
+pid 9 is running (23500 times)!.
+pid 10 is running (41000 times)!.
+pid 11 is running (3500 times)!.
+pid 12 is running (15400 times)!.
+pid 13 is running (41000 times)!.
+pid 14 is running (5900 times)!.
+pid 15 is running (26600 times)!.
+pid 16 is running (3500 times)!.
+pid 17 is running (26600 times)!.
+pid 18 is running (5900 times)!.
+pid 19 is running (37100 times)!.
+pid 20 is running (15400 times)!.
+pid 21 is running (3500 times)!.
+pid 22 is running (33400 times)!.
+pid 23 is running (17900 times)!.
+pid 3 done!.
+pid 4 done!.
+pid 5 done!.
+pid 6 done!.
+pid 11 done!.
+pid 16 done!.
+pid 21 done!.
+pid 7 done!.
+pid 14 done!.
+pid 18 done!.
+pid 8 done!.
+pid 12 done!.
+pid 20 done!.
+pid 23 done!.
+pid 9 done!.
+pid 17 done!.
+pid 15 done!.
+pid 22 done!.
+pid 19 done!.
+pid 13 done!.
+pid 10 done!.
+matrix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=2140 dispatches=484 switches=484 ready=0
+init check memory pass.

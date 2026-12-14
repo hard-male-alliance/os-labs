@@ -1,0 +1,13 @@
+b9885244c87593fa7374b89044858573e5b006f64932e576f37fd59a5634bfc2  bin/ucore.img
+qemu-system-riscv64 -machine virt -nographic -bios default -device loader,file=bin/ucore.img,addr=0x80200000
+OpenSBI v1.6
+Domain0 Next Address        : 0x0000000000000000
+Domain0 Next Mode           : S-mode
+qemu-system-riscv64 -machine virt -nographic -bios default -kernel bin/ucore.img
+OpenSBI v1.6
+Domain0 Next Address        : 0x0000000080200000
+Domain0 Next Mode           : S-mode
+(THU.CST) os is loading ...
+sched class: stride_scheduler
+user program exited with status 0
+init check memory pass.

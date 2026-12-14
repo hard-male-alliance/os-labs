@@ -1,0 +1,53 @@
+The target architecture is set to "riscv:rv64".
+0x0000000000001000 in ?? ()
+Temporary breakpoint 1 at 0xffffffffc020545e: file kern/schedule/sched.c, line 73.
+
+Temporary breakpoint 1, sched_class_proc_tick (proc=0xffffffffc04e55a0) at kern/schedule/sched.c:73
+73	    if (proc == idleproc)
+tick     class=RR_scheduler tick=10 scause=0x8000000000000005 pid=3 slice=1 request=0 ready=5
+#0  sched_class_proc_tick (proc=0xffffffffc04e55a0) at kern/schedule/sched.c:73
+#1  0xffffffffc0200ca4 in trap_dispatch (tf=<optimized out>) at kern/trap/trap.c:139
+#2  trap (tf=<optimized out>) at kern/trap/trap.c:161
+#3  0xffffffffc0200d44 in __alltraps () at kern/trap/trapentry.S:125
+Backtrace stopped: frame did not save the PC
+Temporary breakpoint 2 at 0xffffffffc02055a6: file kern/sync/sync.h, line 13.
+
+Temporary breakpoint 2, schedule () at kern/sync/sync.h:13
+13	    if (read_csr(sstatus) & SSTATUS_SIE)
+schedule pid=3 slice=0 request=1 ready=5
+Temporary breakpoint 3 at 0xffffffffc02052ae: file kern/schedule/default_sched.c, line 14.
+
+Temporary breakpoint 3, rq_insert_before (rq=<optimized out>, pos=<optimized out>, proc=<optimized out>) at kern/schedule/default_sched.c:14
+14	    rq_insert_before(rq, &rq->run_list, proc);
+enqueue  pid=3 request=0 queued=0 ready=5
+Temporary breakpoint 4 at 0xffffffffc020520a: file libs/list.h, line 114.
+
+Temporary breakpoint 4, list_empty (list=0xffffffffc02e3fb0 <rq>) at libs/list.h:114
+114	    return list->next == list;
+pick     prev=3 slice=5 queued=1 ready=6
+Temporary breakpoint 5 at 0xffffffffc0205236: file kern/schedule/default_sched.c, line 22.
+
+Temporary breakpoint 5, list_empty (list=<optimized out>) at kern/schedule/default_sched.c:22
+22	    rq_unlink(rq, proc);
+dequeue  next=4 pass=0 queued=1 ready=6
+Temporary breakpoint 6 at 0xffffffffc0205090: file kern/process/proc.c, line 742.
+
+Temporary breakpoint 6, proc_run (proc=0xffffffffc04e5830) at kern/process/proc.c:742
+742	    struct proc_struct *prev = current;
+proc_run current=3 next=4 queued=0 ready=5
+Temporary breakpoint 7 at 0xffffffffc0205162: file kern/process/switch.S, line 11.
+
+Temporary breakpoint 7, switch_to () at kern/process/switch.S:11
+11	    STORE ra, 0*REGBYTES(a0)
+switch   current=4 from=&prev->context:1 to=&next->context:1
+address  satp.PPN matches next pgdir: 1
+Temporary breakpoint 8 at 0xffffffffc0200d44: file kern/trap/trapentry.S, line 130.
+
+Temporary breakpoint 8, __trapret () at kern/trap/trapentry.S:130
+130	    RESTORE_ALL
+trapret  pid=4 SPP=0 epc=0x8000f8 sp=0x7fffffa0
+Temporary breakpoint 9 at 0x8000f8
+
+Temporary breakpoint 9, 0x00000000008000f8 in ?? ()
+resume   pc==epc:1 sp==user_sp:1 sscratch==kernel_top:1
+[Inferior 1 (process 1) detached]

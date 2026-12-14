@@ -1,0 +1,45 @@
+make debug PROGRAM=hello SCHED=rr  (paused on 127.0.0.1:1234)
+6b42e037ae01a2229ebdf42e86656fdb0f368f4ee7e31d4d1c5132d3138c3375  bin/kernel
+cd099725a49c4fa54fa9f1c4b08685655feb23028914caec8c626e78fa2a9cff  bin/ucore.img
+
+make --no-print-directory grade SCHED=rr
+make -C code grade
+lab6 injection complete
+priority:                (3.7s)
+  -check result:                               -RR Scheduler:                             OK
+  -Stride Scheduler:                         OK
+OK
+  -check output:                             OK
+Total Score: 60/60
+
+make --no-print-directory grade SCHED=stride
+make -C code grade
+lab6 injection complete
+priority:                (3.6s)
+  -check result:                               -RR Scheduler:                             OK
+  -Stride Scheduler:                         OK
+OK
+  -check output:                             OK
+Total Score: 60/60
+
+After the two concurrent grades:
+6b42e037ae01a2229ebdf42e86656fdb0f368f4ee7e31d4d1c5132d3138c3375  bin/kernel
+cd099725a49c4fa54fa9f1c4b08685655feb23028914caec8c626e78fa2a9cff  bin/ucore.img
+
+0x0000000000001000 in ?? ()
+Breakpoint 1 at 0xffffffffc020005a: file kern/init/init.c, line 23.
+
+Breakpoint 1, kern_init () at kern/init/init.c:23
+23	    memset(edata, 0, end - edata);
+[Inferior 1 (process 1) detached]
+
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "hello".
+Hello world!!.
+I am process 2.
+hello pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=2 dispatches=3 switches=3 ready=0
+init check memory pass.

@@ -1,0 +1,57 @@
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=618 tick_ms=610
+batch A 4 1 240 0 6 617 240 377
+batch B 5 1 30 1 6 146 30 116
+batch C 6 4 240 2 15 615 240 375
+batch D 7 1 20 4 23 124 20 104
+batch E 8 2 80 5 32 302 80 222
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 7 47 20 27
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=1 ticks=89 dispatches=105 switches=82 ready=0
+init check memory pass.
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 577 240 337
+batch B 5 1 30 1 46 76 30 46
+batch C 6 4 240 2 75 614 240 374
+batch D 7 1 20 4 123 144 20 124
+batch E 8 2 80 5 142 322 80 242
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 27 47 20 27
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=89 dispatches=29 switches=26 ready=0
+init check memory pass.
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedmix".
+schedmix: ms, tick 10 ms, wait = turnaround - cpu (estimate)
+case job pid weight target submit response turnaround cpu wait
+clock batch: rdtime_ms=617 tick_ms=610
+batch A 4 1 240 0 6 577 240 337
+batch B 5 1 30 1 96 126 30 96
+batch C 6 4 240 2 125 614 240 374
+batch D 7 1 20 4 223 244 20 224
+batch E 8 2 80 5 242 322 80 242
+clock late: rdtime_ms=261 tick_ms=260
+late L 9 1 240 0 1 261 240 21
+late S 10 5 20 21 77 97 20 77
+schedmix pass.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=10 ticks=89 dispatches=21 switches=20 ready=0
+init check memory pass.

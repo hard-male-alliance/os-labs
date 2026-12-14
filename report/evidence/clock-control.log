@@ -1,0 +1,20 @@
+QEMU 10.0.13, single hart, CFS, schedtree
+ucore.img SHA-256: d0b43364ae633dfb739163775b61fcbb522634cc23fa53ef33cb2637e8fbc6b2
+
+make -s -C code print-MEASURE_CLOCK => -icount shift=3
+qemu-system-riscv64 -machine virt -bios default -nographic -kernel code/bin/ucore.img -icount shift=3
+1: scheduler: quantum=5 ticks=84 dispatches=332 switches=323 ready=0  uart_sha256=d7dc01fdc2015016fe936aa62ec0b095b00128f0c2bbae10ae5e75a17ddf040f
+2: scheduler: quantum=5 ticks=84 dispatches=345 switches=331 ready=0  uart_sha256=a45ab016e60bed5b5722906b1179ced5067b7ea59dd0d90af338b17f373686a9
+3: scheduler: quantum=5 ticks=84 dispatches=331 switches=321 ready=0  uart_sha256=d5dd0fda96334387e1a37931307c60d7490c5e0840f0494cc886b19866f9bb6c
+4: scheduler: quantum=5 ticks=84 dispatches=333 switches=324 ready=0  uart_sha256=7194d6d401f3ea328cb0989469aad7acf78a0cbcb7b73232c26d8cc381d814ee
+5: scheduler: quantum=5 ticks=84 dispatches=344 switches=335 ready=0  uart_sha256=b5289b0dd14accb45776d8750cbbeca27746258bfd254440397c352f60d34abc
+6: scheduler: quantum=5 ticks=84 dispatches=342 switches=332 ready=0  uart_sha256=8ec5532988750687317acdc2702eaafe0f0c59f8e0816876aacab7820875b0e0
+
+make -s -C code print-MEASURE_CLOCK => -icount shift=3,align=off,sleep=off
+qemu-system-riscv64 -machine virt -bios default -nographic -kernel code/bin/ucore.img -icount shift=3,align=off,sleep=off
+1: scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0  uart_sha256=b93276d8120a675cb47fa45140222b7df8b03565633346c26fdd1757686e7318
+2: scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0  uart_sha256=b93276d8120a675cb47fa45140222b7df8b03565633346c26fdd1757686e7318
+3: scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0  uart_sha256=b93276d8120a675cb47fa45140222b7df8b03565633346c26fdd1757686e7318
+4: scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0  uart_sha256=b93276d8120a675cb47fa45140222b7df8b03565633346c26fdd1757686e7318
+5: scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0  uart_sha256=b93276d8120a675cb47fa45140222b7df8b03565633346c26fdd1757686e7318
+6: scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0  uart_sha256=b93276d8120a675cb47fa45140222b7df8b03565633346c26fdd1757686e7318

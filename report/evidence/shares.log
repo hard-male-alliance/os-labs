@@ -1,0 +1,7 @@
+make -C code shares
+schedshare: times in ms; quantum in ticks; dispatch and switch cover the whole boot
+policy      quantum       w=1       w=2       w=3       w=4       w=5     yield      busy  dispatch    switch
+rr                5      2994      3000      3000      3000      2999        80      1917       391       391
+stride            5       994      2000      3000      4000      4999        80      1917       396       395
+lottery           5      1200      1550      3244      4250      4749        44      1953       374       275
+cfs               5      1003      1999      2989      3999      4999       996      1000      1604      1133

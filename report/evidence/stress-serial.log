@@ -1,0 +1,150 @@
+sched class: RR_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=271 switches=271 ready=0
+init check memory pass.
+sched class: stride_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=327 switches=327 ready=0
+init check memory pass.
+sched class: fifo_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=271 switches=271 ready=0
+init check memory pass.
+sched class: sjf_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=278 switches=278 ready=0
+init check memory pass.
+sched class: srtf_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=323 switches=197 ready=0
+init check memory pass.
+sched class: hrrn_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=85 dispatches=284 switches=284 ready=0
+init check memory pass.
+sched class: prio_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 7
+set priority to 8
+set priority to 2
+set priority to 6
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=335 switches=278 ready=0
+init check memory pass.
+sched class: mlfq_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 2
+set priority to 3
+set priority to 4
+set priority to 5
+set priority to 6
+set priority to 7
+set priority to 8
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=313 switches=312 ready=0
+init check memory pass.
+sched class: lottery_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 8
+set priority to 4
+set priority to 7
+set priority to 6
+set priority to 5
+set priority to 3
+set priority to 2
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=85 dispatches=306 switches=302 ready=0
+init check memory pass.
+sched class: cfs_scheduler
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "schedtree".
+set priority to 4
+set priority to 5
+set priority to 8
+set priority to 3
+set priority to 7
+set priority to 2
+set priority to 6
+schedtree pass: 7 x 8 COW leaves and 5 kill/adopt rounds.
+user program exited with status 0
+all user-mode processes have quit.
+scheduler: quantum=5 ticks=84 dispatches=336 switches=320 ready=0
+init check memory pass.

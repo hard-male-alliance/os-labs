@@ -1,0 +1,6 @@
+make -C code quantum
+schedmix: times in ms; quantum in ticks; dispatch and switch cover the whole boot
+policy      quantum  response      turn      wait  max-wait    late-S  dispatch    switch
+rr                1      16.4     360.8     238.8       377         7       105        82
+rr                5      78.4     346.6     224.6       374        27        29        26
+rr               10     138.4     376.6     254.6       374        77        21        20

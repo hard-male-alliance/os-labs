@@ -30,32 +30,37 @@ static inline skew_heap_entry_t *
 skew_heap_merge(skew_heap_entry_t *a, skew_heap_entry_t *b,
                 compare_f comp)
 {
-     if (a == NULL) return b;
-     else if (b == NULL) return a;
-     
-     skew_heap_entry_t *l, *r;
-     if (comp(a, b) == -1)
-     {
-          r = a->left;
-          l = skew_heap_merge(a->right, b, comp);
-          
-          a->left = l;
-          a->right = r;
-          if (l) l->parent = a;
-
-          return a;
-     }
-     else
-     {
-          r = b->left;
-          l = skew_heap_merge(a, b->right, comp);
-          
-          b->left = l;
-          b->right = r;
-          if (l) l->parent = b;
-
-          return b;
-     }
+    /*
+     * The right spine can be linear even though meld is amortized O(log n).
+     * Recursing down that spine can exhaust a two-page kernel stack. Build
+     * the result top-down: the smaller root keeps its old left subtree on
+     * the right, and the next winner fills the pending left link. Each old
+     * left subtree keeps its parent, so there is no work on the way back.
+     */
+    skew_heap_entry_t *root, **link = &root, *parent = NULL;
+    while (a && b)
+    {
+        skew_heap_entry_t *winner;
+        if (comp(a, b) == -1)
+        {
+            winner = a;
+            a = a->right;
+        }
+        else
+        {
+            winner = b;
+            b = b->right;
+        }
+        *link = winner;
+        winner->parent = parent;
+        winner->right = winner->left;
+        parent = winner;
+        link = &winner->left;
+    }
+    *link = a ? a : b;
+    if (*link)
+        (*link)->parent = parent;
+    return root;
 }
 
 static inline skew_heap_entry_t *

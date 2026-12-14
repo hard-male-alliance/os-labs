@@ -282,8 +282,10 @@ replay:
 
 # Grouped measurements use a fixed guest instruction clock. Both the single
 # qemu target and the course grader keep the regular wall-clock default.
-MEASURE_CLOCK = $(or $(QEMU_EXTRA),-icount shift=3,align=off,sleep=off)
-RESULTS = python3 tools/sched_results.py $(if $(filter 1,$(RAW)),--raw)
+# Expand the comma-separated clock spec *after* make parses or's arguments.
+ICOUNT := -icount shift=3,align=off,sleep=off
+MEASURE_CLOCK = $(or $(QEMU_EXTRA),$(ICOUNT))
+RESULTS = python3 tools/sched_results.py --save $(OBJDIR)/$@-serial.log $(if $(filter 1,$(RAW)),--raw)
 
 compare: algorithms := $(POLICIES)
 compare: workload := schedmix

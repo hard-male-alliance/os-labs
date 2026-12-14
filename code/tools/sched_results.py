@@ -3,6 +3,7 @@
 import argparse
 import re
 import sys
+from pathlib import Path
 from statistics import mean
 
 HEADERS = {
@@ -64,7 +65,7 @@ def show(name: str, fields: list[str]) -> None:
     print(f"{name:<9}" + "".join(f"{field:>10}" for field in fields))
 
 
-def summarize(workload: str, policies: list[str], raw: bool, output: str) -> None:
+def summarize(workload: str, policies: list[str], raw: bool, output: str) -> str:
     boots = re.split(r"(?m)(?=^sched class: )", output)[1:]
     if len(boots) != len(policies):
         raise ValueError(
@@ -76,6 +77,7 @@ def summarize(workload: str, policies: list[str], raw: bool, output: str) -> Non
             f"{workload}: {units}quantum in ticks; dispatch and switch cover the whole boot"
         )
         show("policy", ["quantum", *HEADERS[workload], "dispatch", "switch"])
+    logs: list[str] = []
     for policy, boot in zip(policies, boots, strict=True):
         before, end, _ = boot.partition("init check memory pass.")
         log = before + end
@@ -85,10 +87,10 @@ def summarize(workload: str, policies: list[str], raw: bool, output: str) -> Non
             row = values(workload, log)
         except ValueError as exc:
             raise ValueError(f"{policy}: {exc}\n{log}") from exc
-        if raw:
-            print(log)
-        else:
+        logs.append(log)
+        if not raw:
             show(policy, row)
+    return "\n".join(logs) + "\n"
 
 
 def main() -> None:
@@ -96,15 +98,22 @@ def main() -> None:
     parser.add_argument(
         "--raw", action="store_true", help="print the measured serial sections"
     )
+    parser.add_argument(
+        "--save", type=Path, help="save the exact samples used for this table"
+    )
     parser.add_argument("workload", choices=HEADERS)
     parser.add_argument("policies", nargs="+")
     args = parser.parse_args()
     try:
-        summarize(
+        serial = summarize(
             args.workload, args.policies, args.raw, sys.stdin.read().replace("\r", "")
         )
     except ValueError as exc:
         raise SystemExit(f"{args.workload}: {exc}") from exc
+    if args.save:
+        args.save.write_text(serial, encoding="utf-8")
+    if args.raw:
+        sys.stdout.write(serial)
 
 
 if __name__ == "__main__":

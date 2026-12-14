@@ -45,8 +45,11 @@ struct run_queue
     // policy compare a new arrival with the incumbent without global current.
     struct proc_struct *running;
     uint64_t ticks, dispatches, switches;
+    uint64_t total_weight; // Waiting tasks only, shared by CFS and Lottery
     union
     {
+        uint64_t min_vruntime;
+        uint64_t lottery_seed;
         struct
         {
             uint32_t stride_base, stride_quantum;

@@ -11,6 +11,8 @@ extern struct sched_class srtf_sched_class;
 extern struct sched_class hrrn_sched_class;
 extern struct sched_class prio_sched_class;
 extern struct sched_class mlfq_sched_class;
+extern struct sched_class lottery_sched_class;
+extern struct sched_class cfs_sched_class;
 
 #endif /* !__KERN_SCHEDULE_SCHED_RR_H__ */
 

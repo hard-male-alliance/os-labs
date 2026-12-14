@@ -66,7 +66,11 @@ struct proc_struct
     list_entry_t run_link;
     int time_slice;                         // Remaining timer ticks, not milliseconds
     skew_heap_entry_t lab6_run_pool;
-    uint32_t lab6_stride;                   // Accumulated virtual pass in the paper
+    union
+    {
+        uint32_t lab6_stride;               // Accumulated virtual pass in the paper
+        uint32_t vruntime_remainder;        // CFS carries fractional service across ticks
+    };
     uint32_t lab6_priority;                 // A weight: larger means more CPU
 
     uint64_t runtime;                       // Time actually on CPU, in rdtime units
@@ -75,6 +79,10 @@ struct proc_struct
     // including across sleeps, and needs neither allocation nor a PID lookup.
     union
     {
+        struct
+        {
+            uint64_t vruntime, accounted_runtime;
+        };
         uint64_t ready_since;
         struct
         {

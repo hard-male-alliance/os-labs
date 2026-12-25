@@ -1,3 +1,4 @@
+# 先读取本地内核文件中的调试符号，再连接模拟器的 1234 端口，在 C 语言入口设断点。
 file bin/kernel
 target remote :1234
 break kern_init

@@ -1,4 +1,4 @@
-# Local caches, experiments and generated build/indexing outputs.
+# 忽略本地缓存、临时实验文件、编译产物和编辑器索引。
 /.cache/
 /.temp/
 /.venv/
@@ -15,7 +15,7 @@ __pycache__/
 /code/.qemu.out
 /code/.gdb.in
 
-# Keep shared project/run configurations, but not personal IDE state.
+# 保留项目共享配置，不跟踪个人的编辑器状态。
 /.idea/workspace.xml
 /.idea/editor.xml
 /.idea/shelf/

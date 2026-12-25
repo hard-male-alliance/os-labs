@@ -1,7 +1,7 @@
-"""Generate a compilation database from the course Makefile's dry-run output.
+"""从课程 Makefile 预演的编译命令生成编译数据库，供编辑器定位源码和头文件。
 
-Usage: uv run --locked python scripts/compile_commands.py code
-The Makefile remains the only source of compiler flags and source membership.
+用法为 uv run --locked python scripts/compile_commands.py code。
+编译选项和源码列表都来自实际构建规则。
 """
 
 import argparse
@@ -13,12 +13,14 @@ import subprocess
 
 
 def collect_commands(lab):
-    """Extract compile invocations without building or cleaning existing outputs."""
+    """提取编译命令，保留已有的构建产物。"""
+    # -B 让已是最新的文件也列出构建步骤，-n 只预演，V= 让命令行完整显示。
     output = subprocess.check_output(
         ["make", "-B", "-n", "--no-print-directory", "V=", "TARGETS"],
         cwd=lab, text=True,
     )
     commands = []
+    # 按命令行的引号规则拆分参数。只收集带输入和输出的 C 或汇编编译步骤，排除链接等命令。
     for line in output.splitlines():
         args = shlex.split(line)
         if not args or "-c" not in args or "-o" not in args:
@@ -29,6 +31,7 @@ def collect_commands(lab):
         source = args[args.index("-c") + 1]
         if Path(source).suffix not in (".c", ".S"):
             continue
+        # 将短命令名换成本机可执行文件的完整路径，这样编辑器也能找到同一套交叉编译工具。
         args[0] = compiler
         commands.append({
             "directory": str(lab), "file": str(lab / source),
@@ -40,7 +43,7 @@ def collect_commands(lab):
 
 
 def main():
-    """Write machine-local absolute paths; the generated file is not versioned."""
+    """把本机的绝对路径写入生成文件，该文件不纳入版本控制。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=Path, nargs="?", default=Path("code"))
     args = parser.parse_args()

@@ -1,13 +1,7 @@
 #include <string.h>
 #include <riscv.h>
 
-/* *
- * strlen - calculate the length of the string @s, not including
- * the terminating '\0' character.
- * @s:      the input string
- *
- * The strlen() function returns the length of string @s.
- * */
+// 从 s 开始数到第一个零字节，不把结束符计入长度。*s++ 先读取当前位置，再让指针向后走一步。
 size_t
 strlen(const char *s) {
     size_t cnt = 0;
@@ -17,19 +11,8 @@ strlen(const char *s) {
     return cnt;
 }
 
-/* *
- * strnlen - calculate the length of the string @s, not including
- * the terminating '\0' char acter, but at most @len.
- * @s:      the input string
- * @len:    the max-length that function will scan
- *
- * Note that, this function looks only at the first @len characters
- * at @s, and never beyond @s + @len.
- *
- * The return value is strlen(s), if that is less than @len, or
- * @len if there is no '\0' character among the first @len characters
- * pointed by @s.
- * */
+// 最多检查 len 个字节。如果提前遇到字符串结束符，返回它前面的字节数。
+// 如果前 len 个字节都不是零，就返回 len。先判断计数，再读取字符，避免越过上限。
 size_t
 strnlen(const char *s, size_t len) {
     size_t cnt = 0;
@@ -39,18 +22,9 @@ strnlen(const char *s, size_t len) {
     return cnt;
 }
 
-/* *
- * strcpy - copies the string pointed by @src into the array pointed by @dst,
- * including the terminating null character.
- * @dst:    pointer to the destination array where the content is to be copied
- * @src:    string to be copied
- *
- * The return value is @dst.
- *
- * To avoid overflows, the size of array pointed by @dst should be long enough to
- * contain the same string as @src (including the terminating null character), and
- * should not overlap in memory with @src.
- * */
+// 把 src 连同结尾的零字节一起复制到 dst，并返回原来的目标地址。
+// 两块内存不能重叠，目标至少要能装下 strlen(src) + 1 个字节。
+// 若平台提供了专用版本就直接调用，否则使用下面的逐字节循环。
 char *
 strcpy(char *dst, const char *src) {
 #ifdef __HAVE_ARCH_STRCPY
@@ -58,21 +32,13 @@ strcpy(char *dst, const char *src) {
 #else
     char *p = dst;
     while ((*p ++ = *src ++) != '\0')
-        /* nothing */;
+        /* 赋值和指针前移已经在循环条件里完成。 */;
     return dst;
-#endif /* __HAVE_ARCH_STRCPY */
+#endif  /* 专用实现选择结束，条件宏为 __HAVE_ARCH_STRCPY */
 }
 
-/* *
- * strncpy - copies the first @len characters of @src to @dst. If the end of string @src
- * if found before @len characters have been copied, @dst is padded with '\0' until a
- * total of @len characters have been written to it.
- * @dst:    pointer to the destination array where the content is to be copied
- * @src:    string to be copied
- * @len:    maximum number of characters to be copied from @src
- *
- * The return value is @dst
- * */
+// 总共向 dst 写入 len 个字节，返回 dst。遇到源串末尾的零后，src 停在原处，后面就都填零。
+// 若源串长度达到或超过 len，目标不会自动多出结束符，使用时要特别留意。
 char *
 strncpy(char *dst, const char *src, size_t len) {
     char *p = dst;
@@ -85,21 +51,9 @@ strncpy(char *dst, const char *src, size_t len) {
     return dst;
 }
 
-/* *
- * strcmp - compares the string @s1 and @s2
- * @s1:     string to be compared
- * @s2:     string to be compared
- *
- * This function starts comparing the first character of each string. If
- * they are equal to each other, it continues with the following pairs until
- * the characters differ or until a terminanting null-character is reached.
- *
- * Returns an integral value indicating the relationship between the strings:
- * - A zero value indicates that both strings are equal;
- * - A value greater than zero indicates that the first character that does
- *   not match has a greater value in @s1 than in @s2;
- * - And a value less than zero indicates the opposite.
- * */
+// 依次比较两个字符串，相同就继续，遇到结束符或不同字节就停。
+// 返回零表示相同，正数表示 s1 第一个不同的字节较大，负数表示较小。
+// 按无符号字节做差，避免高位为 1 的字节被当作负数。
 int
 strcmp(const char *s1, const char *s2) {
 #ifdef __HAVE_ARCH_STRCMP
@@ -109,20 +63,11 @@ strcmp(const char *s1, const char *s2) {
         s1 ++, s2 ++;
     }
     return (int)((unsigned char)*s1 - (unsigned char)*s2);
-#endif /* __HAVE_ARCH_STRCMP */
+#endif  /* 专用实现选择结束，条件宏为 __HAVE_ARCH_STRCMP */
 }
 
-/* *
- * strncmp - compares up to @n characters of the string @s1 to those of the string @s2
- * @s1:     string to be compared
- * @s2:     string to be compared
- * @n:      maximum number of characters to compare
- *
- * This function starts comparing the first character of each string. If
- * they are equal to each other, it continues with the following pairs until
- * the characters differ, until a terminating null-character is reached, or
- * until @n characters match in both strings, whichever happens first.
- * */
+// 最多比较 n 个字节。遇到不同字节或结束符就提前停止，前 n 个字节都相同时返回零。
+// 例如只比较前三个字节时，scheduler 和 school 的结果相同。
 int
 strncmp(const char *s1, const char *s2, size_t n) {
     while (n > 0 && *s1 != '\0' && *s1 == *s2) {
@@ -131,14 +76,8 @@ strncmp(const char *s1, const char *s2, size_t n) {
     return (n == 0) ? 0 : (int)((unsigned char)*s1 - (unsigned char)*s2);
 }
 
-/* *
- * strchr - locates first occurrence of character in string
- * @s:      the input string
- * @c:      character to be located
- *
- * The strchr() function returns a pointer to the first occurrence of
- * character in @s. If the value is not found, the function returns 'NULL'.
- * */
+// 在字符串结束符之前找第一个等于 c 的字节。找到就返回它的地址，否则返回 NULL。
+// 这个简化版本不会把结束符本身作为候选。
 char *
 strchr(const char *s, char c) {
     while (*s != '\0') {
@@ -150,15 +89,7 @@ strchr(const char *s, char c) {
     return NULL;
 }
 
-/* *
- * strfind - locates first occurrence of character in string
- * @s:      the input string
- * @c:      character to be located
- *
- * The strfind() function is like strchr() except that if @c is
- * not found in @s, then it returns a pointer to the null byte at the
- * end of @s, rather than 'NULL'.
- * */
+// 查找第一个等于 c 的字节。如果没找到，返回末尾零字节的地址，调用者仍可计算走过的长度。
 char *
 strfind(const char *s, char c) {
     while (*s != '\0') {
@@ -170,47 +101,20 @@ strfind(const char *s, char c) {
     return (char *)s;
 }
 
-/* *
- * strtol - converts string to long integer
- * @s:      the input string that contains the representation of an integer number
- * @endptr: reference to an object of type char *, whose value is set by the
- *          function to the next character in @s after the numerical value. This
- *          parameter can also be a null pointer, in which case it is not used.
- * @base:   x
- *
- * The function first discards as many whitespace characters as necessary until
- * the first non-whitespace character is found. Then, starting from this character,
- * takes as many characters as possible that are valid following a syntax that
- * depends on the base parameter, and interprets them as a numerical value. Finally,
- * a pointer to the first character following the integer representation in @s
- * is stored in the object pointed by @endptr.
- *
- * If the value of base is zero, the syntax expected is similar to that of
- * integer constants, which is formed by a succession of:
- * - An optional plus or minus sign;
- * - An optional prefix indicating octal or hexadecimal base ("0" or "0x" respectively)
- * - A sequence of decimal digits (if no base prefix was specified) or either octal
- *   or hexadecimal digits if a specific prefix is present
- *
- * If the base value is between 2 and 36, the format expected for the integral number
- * is a succession of the valid digits and/or letters needed to represent integers of
- * the specified radix (starting from '0' and up to 'z'/'Z' for radix 36). The
- * sequence may optionally be preceded by a plus or minus sign and, if base is 16,
- * an optional "0x" or "0X" prefix.
- *
- * The strtol() function returns the converted integral number as a long int value.
- * */
+// 从字符串开头解析一个 long 整数。base 指定进制，通常取 2 到 36，传零则按前缀判断。
+// 例如输入“ -0x1f!”并让函数自动判断，结果为 -31。若 endptr 非空，函数还会通过它
+// 写回停下来的位置，这个例子中就是感叹号的地址。若无需继续解析，可以传 NULL。
 long
 strtol(const char *s, char **endptr, int base) {
     int neg = 0;
     long val = 0;
 
-    // gobble initial whitespace
+    // 只跳过开头的空格和水平制表符。
     while (*s == ' ' || *s == '\t') {
         s ++;
     }
 
-    // plus/minus sign
+    // 记录正负号，先累计数值，返回时再决定是否取负。
     if (*s == '+') {
         s ++;
     }
@@ -218,7 +122,7 @@ strtol(const char *s, char **endptr, int base) {
         s ++, neg = 1;
     }
 
-    // hex or octal base prefix
+    // 本实现识别小写前缀 0x。自动判断时，前导零表示八进制，无前缀则按十进制读。
     if ((base == 0 || base == 16) && (s[0] == '0' && s[1] == 'x')) {
         s += 2, base = 16;
     }
@@ -229,7 +133,7 @@ strtol(const char *s, char **endptr, int base) {
         base = 10;
     }
 
-    // digits
+    // 字母 a 到 z 和 A 到 Z 对应 10 到 35。遇到不合法的字符或数字超过进制允许的范围就停止。
     while (1) {
         int dig;
 
@@ -249,7 +153,7 @@ strtol(const char *s, char **endptr, int base) {
             break;
         }
         s ++, val = (val * base) + dig;
-        // we don't properly detect overflow!
+        // 例如十进制读到 12 再读入 3，就算 12 乘 10 加 3。此实现不检测整数溢出。
     }
 
     if (endptr) {
@@ -258,15 +162,7 @@ strtol(const char *s, char **endptr, int base) {
     return (neg ? -val : val);
 }
 
-/* *
- * memset - sets the first @n bytes of the memory area pointed by @s
- * to the specified value @c.
- * @s:      pointer the the memory area to fill
- * @c:      value to set
- * @n:      number of bytes to be set to the value
- *
- * The memset() function returns @s.
- * */
+// 将从 s 开始的 n 个字节都填成 c，返回起始地址。常用 memset 把整个结构体清零。
 void *
 memset(void *s, char c, size_t n) {
 #ifdef __HAVE_ARCH_MEMSET
@@ -277,18 +173,11 @@ memset(void *s, char c, size_t n) {
         *p ++ = c;
     }
     return s;
-#endif /* __HAVE_ARCH_MEMSET */
+#endif  /* 专用实现选择结束，条件宏为 __HAVE_ARCH_MEMSET */
 }
 
-/* *
- * memmove - copies the values of @n bytes from the location pointed by @src to
- * the memory area pointed by @dst. @src and @dst are allowed to overlap.
- * @dst     pointer to the destination array where the content is to be copied
- * @src     pointer to the source of data to by copied
- * @n:      number of bytes to copy
- *
- * The memmove() function returns @dst.
- * */
+// 把 src 开始的 n 个字节搬到 dst，允许两段内存重叠，返回 dst。
+// 例如将数组的前四个字节向右挪一位，从前往后写会覆盖还没读出的第二个字节。
 void *
 memmove(void *dst, const void *src, size_t n) {
 #ifdef __HAVE_ARCH_MEMMOVE
@@ -296,6 +185,7 @@ memmove(void *dst, const void *src, size_t n) {
 #else
     const char *s = src;
     char *d = dst;
+    // 目标起点落在源区间内部且更靠后，就从末尾倒着复制。其他情况可以从开头顺序复制。
     if (s < d && s + n > d) {
         s += n, d += n;
         while (n -- > 0) {
@@ -307,23 +197,11 @@ memmove(void *dst, const void *src, size_t n) {
         }
     }
     return dst;
-#endif /* __HAVE_ARCH_MEMMOVE */
+#endif  /* 专用实现选择结束，条件宏为 __HAVE_ARCH_MEMMOVE */
 }
 
-/* *
- * memcpy - copies the value of @n bytes from the location pointed by @src to
- * the memory area pointed by @dst.
- * @dst     pointer to the destination array where the content is to be copied
- * @src     pointer to the source of data to by copied
- * @n:      number of bytes to copy
- *
- * The memcpy() returns @dst.
- *
- * Note that, the function does not check any terminating null character in @src,
- * it always copies exactly @n bytes. To avoid overflows, the size of arrays pointed
- * by both @src and @dst, should be at least @n bytes, and should not overlap
- * (for overlapping memory area, memmove is a safer approach).
- * */
+// 把 src 开始的 n 个字节顺序复制到 dst，返回 dst。中间遇到零也不会停。
+// 调用者应保证源和目标都至少有 n 个可用字节且互不重叠。可能重叠时使用 memmove。
 void *
 memcpy(void *dst, const void *src, size_t n) {
 #ifdef __HAVE_ARCH_MEMCPY
@@ -335,23 +213,11 @@ memcpy(void *dst, const void *src, size_t n) {
         *d ++ = *s ++;
     }
     return dst;
-#endif /* __HAVE_ARCH_MEMCPY */
+#endif  /* 专用实现选择结束，条件宏为 __HAVE_ARCH_MEMCPY */
 }
 
-/* *
- * memcmp - compares two blocks of memory
- * @v1:     pointer to block of memory
- * @v2:     pointer to block of memory
- * @n:      number of bytes to compare
- *
- * The memcmp() functions returns an integral value indicating the
- * relationship between the content of the memory blocks:
- * - A zero value indicates that the contents of both memory blocks are equal;
- * - A value greater than zero indicates that the first byte that does not
- *   match in both memory blocks has a greater value in @v1 than in @v2
- *   as if evaluated as unsigned char values;
- * - And a value less than zero indicates the opposite.
- * */
+// 比较两块内存的前 n 个字节，遇到第一对不相同的字节就按无符号值相减。
+// 若 v1 的字节更大就返回正数，更小就返回负数，全部相同则返回零。
 int
 memcmp(const void *v1, const void *v2, size_t n) {
     const char *s1 = (const char *)v1;

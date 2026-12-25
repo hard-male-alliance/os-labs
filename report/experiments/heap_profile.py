@@ -1,8 +1,7 @@
-"""Profile the starter and submitted skew heaps in disposable RV64 kernels.
+"""在临时的 64 位 RISC-V 内核中测量课程初始版和提交版斜堆的开销。
 
-Pass the starter header on standard input (see report.md). The submitted
-kernel keeps its two-page stack. Only these instrumented copies reserve
-extra boot-stack space so the deeper of the two melds can finish.
+按报告中的命令从标准输入传入初始版头文件。提交版内核仍使用两页栈。
+只有加了测量代码的副本会扩大启动栈，让两种实现中栈用量较大的那种也能完成。
 """
 
 import shutil
@@ -13,8 +12,8 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Fill 128 KiB below the call site while boot interrupts are masked. The
-# lowest overwritten word measures the write watermark, not a frame size.
+# 启动时中断已关闭。先在当前栈指针下方 128 KiB 写满相同标记，再执行合并。
+# 从低地址往回检查，首个被改写的位置反映最深写到了哪里，不能把这个距离当成某一次调用的栈帧大小。
 BEGIN = r"""
     uintptr_t sp;
     asm volatile("mv %0,sp" : "=r"(sp) :: "memory");
@@ -29,6 +28,8 @@ BEGIN = r"""
         low++;
     cprintf("merge: spine=%u stack_delta_bytes=%llu instret_delta=%llu\n", length, sp - (uintptr_t)low, cost);
 """
+# 下面这段 C 代码会放进回放程序。创建 n 个候选进程，运行五万轮选择，用完成指令数的差值衡量开销。
+# 将每轮序号乘以获选进程号再求和，用于检查换了堆实现后选人顺序是否仍然一致。
 TRIAL = r"""
 static void measure(unsigned int n)
 {
@@ -55,6 +56,7 @@ static void measure(unsigned int n)
 """
 
 
+# 每个插入点必须只出现一次。如果源码布局改变，明确报错，避免把测量代码插到不相关的位置。
 def insert(path: Path, anchor: str, replacement: str) -> None:
     source = path.read_text()
     if source.count(anchor) != 1:
@@ -63,10 +65,12 @@ def insert(path: Path, anchor: str, replacement: str) -> None:
 
 
 def instrument(directory: Path, header: bytes) -> None:
+    # 每种实现都有一份独立的源码副本，跳过原来的编译产物，再换上要测量的头文件。
     shutil.copytree(
         ROOT / "code", directory, ignore=shutil.ignore_patterns("bin", "obj")
     )
     (directory / "libs/skew_heap.h").write_bytes(header)
+    # 只在副本中把启动栈扩大到 256 KiB，随后在长右链测试和回放入口插入测量代码。
     insert(directory / "kern/init/entry.S", ".space KSTACKSIZE", ".space 262144")
     replay = directory / "kern/schedule/replay.c"
     insert(replay, "#include <clock.h>", "#include <clock.h>\n#include <riscv.h>")
@@ -90,6 +94,7 @@ def instrument(directory: Path, header: bytes) -> None:
 
 
 def measure(directory: Path) -> tuple[str, ...]:
+    # 让模拟器根据执行的指令数推进时钟，减小开发机负载差异对重复测量的影响。
     result = subprocess.run(
         [
             "qemu-system-riscv64",
@@ -110,6 +115,7 @@ def measure(directory: Path) -> tuple[str, ...]:
         timeout=60,
         check=False,
     )
+    # 预期有一条合并记录和三条不同规模的调度记录。回放和内存检查也都必须成功。
     lines = tuple(
         s for s in result.stdout.splitlines() if s.startswith(("merge:", "turns:"))
     )
@@ -131,6 +137,7 @@ def main() -> None:
     scratch = ROOT / ".temp"
     scratch.mkdir(exist_ok=True)
     checksums: set[tuple[str, ...]] = set()
+    # 临时目录用完自动删除。每种实现重复三次检查稳定性，再比较两种实现的调度校验值。
     with TemporaryDirectory(dir=scratch, prefix="heap-profile-") as work:
         for label, header in (("starter", starter), ("submitted", submitted)):
             directory = Path(work) / label

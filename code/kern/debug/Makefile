@@ -1,3 +1,4 @@
+# 这是调试目录保留的旧构建规则。实验六的常规入口是仓库根目录和 code 目录的 Makefile。
 PROJ	:= lab6
 EMPTY	:=
 SPACE	:= $(EMPTY) $(EMPTY)
@@ -5,12 +6,12 @@ SLASH	:= /
 
 V       := @
 
-# try to infer the correct GCCPREFX
+# 若未指定交叉编译工具链前缀，就使用默认的 RISC-V 裸机工具链。
 ifndef GCCPREFIX
 GCCPREFIX := riscv64-unknown-elf-
 endif
 
-# try to infer the correct QEMU
+# 未指定整机模拟器时使用 64 位 RISC-V 版 QEMU。
 ifndef QEMU
 QEMU := qemu-system-riscv64
 endif
@@ -19,13 +20,13 @@ ifndef SPIKE
 SPIKE := spike
 endif
 
-# eliminate default suffix rules
+# 指定要处理的源文件和头文件后缀。
 .SUFFIXES: .c .S .h
 
-# delete target files if there is an error (or make is interrupted)
+# 构建失败或中断时移除未完成的目标文件。
 .DELETE_ON_ERROR:
 
-# define compiler and flags
+# HOSTCC 生成在开发机运行的工具，CC 和 LD 分别用于交叉编译和链接目标程序。
 
 HOSTCC		:= gcc
 HOSTCFLAGS	:= -Wall -O2
@@ -43,6 +44,7 @@ LD      := $(GCCPREFIX)ld
 LDFLAGS	:= -m elf64lriscv
 LDFLAGS	+= -nostdlib --gc-sections
 
+# objcopy 可以从可执行文件提取原始镜像，objdump 可以把机器码还原成便于阅读的汇编。
 OBJCOPY := $(GCCPREFIX)objcopy
 OBJDUMP := $(GCCPREFIX)objdump
 
@@ -56,6 +58,7 @@ SH		:= sh
 TR		:= tr
 TOUCH	:= touch -c
 
+# obj 存中间结果，bin 存最终文件。依赖清单让 make 知道头文件改动后要重编哪些源文件。
 OBJDIR	:= obj
 BINDIR	:= bin
 
@@ -69,11 +72,11 @@ listf_cc = $(call listf,$(1),$(CTYPE))
 
 USER_PREFIX	:= __user_
 
-# for cc
+# 用交叉编译器编译实验程序。
 add_files_cc = $(call add_files,$(1),$(CC),$(CFLAGS) $(3),$(2),$(4))
 create_target_cc = $(call create_target,$(1),$(2),$(3),$(CC),$(CFLAGS))
 
-# for hostcc
+# 用开发机自己的编译器构建辅助工具。
 add_files_host = $(call add_files,$(1),$(HOSTCC),$(HOSTCFLAGS),$(2),$(3))
 create_target_host = $(call create_target,$(1),$(2),$(3),$(HOSTCC),$(HOSTCFLAGS))
 
@@ -85,11 +88,10 @@ symfile = $(call cgtype,$(call toobj,$(1)),o,sym)
 filename = $(basename $(notdir $(1)))
 ubinfile = $(call outfile,$(addprefix $(USER_PREFIX),$(call filename,$(1))))
 
-# for match pattern
+# 按模式判断构建目标是否要跳过依赖文件处理。
 match = $(shell echo $(2) | $(AWK) '{for(i=1;i<=NF;i++){if(match("$(1)","^"$$(i)"$$")){exit 1;}}}'; echo $$?)
 
-# >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-# include kernel/user
+# 把公共库加入头文件搜索路径和编译列表。
 
 INCLUDE	+= libs/
 
@@ -99,8 +101,7 @@ LIBDIR	+= libs
 
 $(call add_files_cc,$(call listf_cc,$(LIBDIR)),libs,)
 
-# -------------------------------------------------------------------
-# user programs
+# 每个用户程序与用户库、公共库单独链接，生成各自的可执行文件和调试清单。
 
 UINCLUDE	+= user/include/ \
 			   user/libs/
@@ -130,8 +131,7 @@ endef
 
 $(foreach p,$(call read_packet,uprog),$(eval $(call uprog_ld,$(p))))
 
-# -------------------------------------------------------------------
-# kernel
+# 汇总内核的头文件搜索路径和各模块的源码目录。
 
 KINCLUDE	+= kern/debug/ \
 			   kern/driver/ \
@@ -162,7 +162,7 @@ $(call add_files_cc,$(call listf_cc,$(KSRCDIR)),kernel,$(KCFLAGS))
 
 KOBJS	= $(call read_packet,kernel libs)
 
-# create kernel target
+# 根据内核链接脚本合并内核目标文件和嵌入的用户程序。
 kernel = $(call totarget,kernel)
 
 $(kernel): tools/kernel.ld
@@ -175,20 +175,18 @@ $(kernel): $(KOBJS) $(USER_BINS)
 
 $(call create_target,kernel)
 
-# -------------------------------------------------------------------
 
-# create ucore.img
+# 从内核文件提取模拟器需要的原始镜像。
 UCOREIMG	:= $(call totarget,ucore.img)
 
-# $(UCOREIMG): $(kernel)
-#	cd ../../riscv-pk && rm -rf build && mkdir build && cd build && ../configure --prefix=$(RISCV) --host=riscv64-unknown-elf --with-payload=../../labcodes/$(PROJ)/$(kernel)  --disable-fp-emulation && make && cp bbl ../../labcodes/$(PROJ)/$(UCOREIMG)
+# 旧方案曾将内核交给 riscv-pk 打包成含引导程序的镜像。当前规则直接调用 objcopy。
 
 $(UCOREIMG): $(kernel)
 	$(OBJCOPY) $(kernel) --strip-all -O binary $@
 
 $(call create_target,ucore.img)
 
-# >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+# 所有文件登记完毕后再汇总目录和依赖关系。
 
 $(call finish_all)
 
@@ -205,7 +203,7 @@ ifeq ($(call match,$(MAKECMDGOALS),$(IGNORE_ALLDEPS)),0)
 -include $(ALLDEPS)
 endif
 
-# files for grade script
+# 默认生成的构建产物也供评分脚本使用。
 
 TARGETS: $(TARGETS)
 
@@ -215,13 +213,14 @@ QEMUOPTS = -hda $(UCOREIMG) -drive file=$(SWAPIMG),media=disk,cache=writeback
 
 .PHONY: qemu spike
 qemu: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
-#	$(V)$(QEMU) -kernel $(UCOREIMG) -nographic
+# 这里使用加载设备把镜像放到物理地址 0x80200000，未启用旧的直接传参方式。
 	$(V)$(QEMU) \
 		-machine virt \
 		-nographic \
 		-bios default \
 		-device loader,file=$(UCOREIMG),addr=0x80200000
 
+# 调试模式先暂停虚拟处理器，等待另一终端的 GDB 连接。
 debug: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
 	$(V)$(QEMU) \
 		-machine virt \
@@ -248,6 +247,7 @@ run-%: build-%
 run-nox-%: build-%
 	$(V)$(QEMU) -serial mon:stdio $(QEMUOPTS) -nographic
 
+# 将目标名称中的程序名换成预处理宏，指明要加载的用户程序和二进制数据范围。
 build-%: touch
 	$(V)$(MAKE) $(MAKEOPTS) "DEFS+=-DTEST=$* -DTESTSTART=$(RUN_PREFIX)$*_out_start -DTESTSIZE=$(RUN_PREFIX)$*_out_size"
 
@@ -261,6 +261,7 @@ TOUCH_FILES		:= kern/process/proc.c
 
 MAKEOPTS		:= --quiet --no-print-directory
 
+# 旧版评分流程使用固定的临时路径。常规实验评分请从仓库根目录运行 make grade。
 grade:
 	$(V)$(MAKE) $(MAKEOPTS) clean
 	$(V)$(RM) -rf /tmp/lab6_grade

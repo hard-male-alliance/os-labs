@@ -2,16 +2,13 @@
 #include <defs.h>
 #include <stdio.h>
 
-/* *
- * print_kerninfo - print the information about kernel, including the location
- * of kernel entry, the start addresses of data and text segements, the start
- * address of free memory and how many memory that kernel has used.
- * */
+// 打印内核入口和各段的结束位置。从 kern_init 到 end 的字节数加 1023 再除以 1024，
+// 相当于向上取整到整 KiB，即使最后一块没用满也计入。
 void print_kerninfo(void) {
     extern char etext[], edata[], end[], kern_init[];
     cprintf("Special kernel symbols:\n");
-    // The upper Sv39 alias matters when comparing boot output with the
-    // linker's virtual symbols or placing a breakpoint after paging starts.
+    // 开启 Sv39 分页后，同一份代码可以通过高位虚拟地址访问。
+    // 这里输出虚拟地址，便于和链接符号对照或给分页后的代码设置断点。
     cprintf("  entry  %p (virtual)\n", (void *)kern_init);
     cprintf("  etext  %p (virtual)\n", (void *)etext);
     cprintf("  edata  %p (virtual)\n", (void *)edata);
@@ -20,61 +17,20 @@ void print_kerninfo(void) {
             ((uintptr_t)end - (uintptr_t)kern_init + 1023) / 1024);
 }
 
-/* *
- * print_debuginfo - read and print the stat information for the address @eip,
- * and info.eip_fn_addr should be the first address of the related function.
- * */
+// 预留的地址查询接口。设想是从一条指令的地址找到所在函数及其起始地址。
+// 本实验未实现，调用会触发内核严重错误。
 void print_debuginfo(uintptr_t eip) { panic("Not Implemented!"); }
 
-/* *
- * print_stackframe - print a list of the saved eip values from the nested
- * 'call'
- * instructions that led to the current point of execution
- *
- * The x86 stack pointer, namely esp, points to the lowest location on the stack
- * that is currently in use. Everything below that location in stack is free.
- * Pushing
- * a value onto the stack will invole decreasing the stack pointer and then
- * writing
- * the value to the place that stack pointer pointes to. And popping a value do
- * the
- * opposite.
- *
- * The ebp (base pointer) register, in contrast, is associated with the stack
- * primarily by software convention. On entry to a C function, the function's
- * prologue code normally saves the previous function's base pointer by pushing
- * it onto the stack, and then copies the current esp value into ebp for the
- * duration
- * of the function. If all the functions in a program obey this convention,
- * then at any given point during the program's execution, it is possible to
- * trace
- * back through the stack by following the chain of saved ebp pointers and
- * determining
- * exactly what nested sequence of function calls caused this particular point
- * in the
- * program to be reached. This capability can be particularly useful, for
- * example,
- * when a particular function causes an assert failure or panic because bad
- * arguments
- * were passed to it, but you aren't sure who passed the bad arguments. A stack
- * backtrace lets you find the offending function.
- *
- * The inline function read_ebp() can tell us the value of current ebp. And the
- * non-inline function read_eip() is useful, it can read the value of current
- * eip,
- * since while calling this function, read_eip() can read the caller's eip from
- * stack easily.
- *
- * In print_debuginfo(), the function debuginfo_eip() can get enough information
- * about
- * calling-chain. Finally print_stackframe() will trace and print them for
- * debugging.
- *
- * Note that, the length of ebp-chain is limited. In boot/bootasm.S, before
- * jumping
- * to the kernel entry, the value of ebp has been set to zero, that's the
- * boundary.
- * */
+/*
+ * 栈回溯用来回答“哪个函数调用了我”。例如 A 调用 B，B 调用 C，C 中断言失败，
+ * 沿着保存的返回地址向上查，就有机会找到最初传入错误参数的 A。
+ * 函数调用时存放返回地址和局部变量的一段栈空间叫栈帧。栈向低地址增长，
+ * 分配空间要减小栈指针，释放时再加回来。若编译器保留了帧指针，各层还可记录
+ * 上一帧的位置，沿这条链逐层查找，遇到栈边界就要停止。
+ * 旧版 x86 讲义中的 esp、ebp、eip 分别涉及栈指针、帧指针和指令地址。
+ * 本实验采用 RISC-V，栈指针是 sp，可用 s0 作帧指针，调用返回地址放在 ra。
+ * 优化时可能省略帧指针，不能假定链总是存在。这里仅保留接口，调用会触发 panic。
+ */
 void print_stackframe(void) {
     panic("Not Implemented!");
 }

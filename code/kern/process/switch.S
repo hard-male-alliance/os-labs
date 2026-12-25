@@ -3,11 +3,10 @@
     .text
     .globl switch_to
 switch_to:
-    # LAB4 function3 2413077 2410824 2413174
-    # A kernel context follows the calling convention, not the layout of
-    # a trap frame. C already expects caller-saved registers to be clobbered;
-    # ra, sp and s0-s11 are sufficient to resume the suspended call chain.
-    # Keep these offsets in sync with struct context in proc.h.
+    # LAB4 function3 2413077 2410824 2413174  在两个内核执行现场间切换
+    # 这里按函数调用约定保存寄存器。调用者已负责保护调用后还要用的临时值，
+    # 因此只需保存返回地址 ra、栈指针 sp 和约定由被调用者保留的 s0 至 s11。
+    # a0 指向旧进程的 context，每个寄存器占 8 字节，偏移要与 proc.h 的字段顺序一致。
     STORE ra, 0*REGBYTES(a0)
     STORE sp, 1*REGBYTES(a0)
     STORE s0, 2*REGBYTES(a0)
@@ -22,8 +21,8 @@ switch_to:
     STORE s9, 11*REGBYTES(a0)
     STORE s10, 12*REGBYTES(a0)
     STORE s11, 13*REGBYTES(a0)
-    # The next ret pairs with the INCOMING ra. For a first dispatch this
-    # is forkret; for a resumed task it is the caller in proc_run.
+    # a1 指向新进程的 context。恢复 sp 就换了栈，最后 ret 跳到刚恢复的 ra。
+    # 第一次运行会进入 forkret，以前运行过的进程则回到它自己的 proc_run。
     LOAD ra, 0*REGBYTES(a1)
     LOAD sp, 1*REGBYTES(a1)
     LOAD s0, 2*REGBYTES(a1)

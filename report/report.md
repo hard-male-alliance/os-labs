@@ -86,7 +86,7 @@ docker run --rm -it --name ucore-lab6 -u "$(id -u):$(id -g)" \
 
 ### 2.2 `alloc_proc`：清零和构造空对象的区别
 
-[`alloc_proc`](../code/kern/process/proc.c#L52) 先保留原来的 `PROC_UNINIT`、PID `-1` 和内核页表根，随后建立调度器能直接使用的六个初值：
+[`alloc_proc`](../code/kern/process/proc.c#L50) 先保留原来的 `PROC_UNINIT`、PID `-1` 和内核页表根，随后建立调度器能直接使用的六个初值：
 
 | 字段 | 初值 | 原理和调试提示 |
 |---|---|---|
@@ -97,7 +97,7 @@ docker run --rm -it --name ucore-lab6 -u "$(id -u):$(id -g)" \
 | `lab6_stride` | 0 | 初次累计值。调度已经开始后，新到者按当前基准加入，见第四节。 |
 | `lab6_priority` | 1 | 默认单位权重。用户指定 0 也归一到 1，权重越大，Stride 每次累加越小。 |
 
-一次 [`fork`](../code/kern/process/proc.c#L343) 还会构造子内核栈、页表和陷阱帧（trap frame）。只有这些都成功，才在关中断区登记 PID、连接父子关系并调用 `wakeup_proc`。这条顺序保证调度器拿到的是已经能被恢复的执行现场。
+一次 [`fork`](../code/kern/process/proc.c#L346) 还会构造子内核栈、页表和陷阱帧（trap frame）。只有这些都成功，才在关中断区登记 PID、连接父子关系并调用 `wakeup_proc`。这条顺序保证调度器拿到的是已经能被恢复的执行现场。
 
 ### 2.3 调度类与运行队列：Lab 5 到 Lab 6 的真正变化
 
@@ -106,9 +106,9 @@ docker run --rm -it --name ucore-lab6 -u "$(id -u):$(id -g)" \
 | 位置 | Lab 5 | Lab 6 | 为什么要改 |
 |---|---|---|---|
 | 候选集合 | 从当前进程之后沿 `proc_list` 循环扫描，跳过非就绪者 | `run_queue` 只容纳等待 CPU 的任务，另记 `running`、`proc_num` 和预算上限 | 睡眠和僵尸仍可被查找，却与本轮选择无关。 |
-| [`sched_init`](../code/kern/schedule/sched.c#L19) | 启动时直接初始化进程表 | 先绑定一个调度类并初始化它的队列 | `proc_init` 自己就要唤醒第一个内核线程。 |
-| [`wakeup_proc`](../code/kern/schedule/sched.c#L83) | 设置状态并清等待原因即可 | 还要把普通的非当前任务入队，重复唤醒保持原位置 | 只改 `state` 会生成“可运行却永远选不到”的进程。 |
-| [`schedule`](../code/kern/schedule/sched.c#L110) | 选择规则与切换代码写在一起 | 消费请求、处理旧任务、调用策略、处理空闲与切换 | 继续扫描总表会绕开策略；既扫总表又维护队列还会产生两份互相矛盾的候选集合。 |
+| [`sched_init`](../code/kern/schedule/sched.c#L47) | 启动时直接初始化进程表 | 先绑定一个调度类并初始化它的队列 | `proc_init` 自己就要唤醒第一个内核线程。 |
+| [`wakeup_proc`](../code/kern/schedule/sched.c#L113) | 设置状态并清等待原因即可 | 还要把普通的非当前任务入队，重复唤醒保持原位置 | 只改 `state` 会生成“可运行却永远选不到”的进程。 |
+| [`schedule`](../code/kern/schedule/sched.c#L140) | 选择规则与切换代码写在一起 | 消费请求、处理旧任务、调用策略、处理空闲与切换 | 继续扫描总表会绕开策略；既扫总表又维护队列还会产生两份互相矛盾的候选集合。 |
 
 [`struct sched_class`](../code/kern/schedule/sched.h) 的函数指针把“何时发生事件”与“如何响应事件”分开。以睡眠后醒来为例，框架只知道某个进程重新就绪；RR 要追加到队尾，Stride 要合并斜堆，CFS 还要校准虚拟时间。把这些分支写进 `wakeup_proc`，每新增一种策略都要重新核对唤醒、调度、时钟三条路径。函数表让每个策略自己保证数据结构的完整性。Linux 的[调度类接口](https://github.com/torvalds/linux/blob/v6.1/kernel/sched/sched.h#L2005-L2058)还区分迁移、抢占检查、负载均衡等事件。
 
@@ -173,11 +173,11 @@ flowchart TD
 
 ### 2.5 为什么计时中断只提出请求
 
-[时钟驱动](../code/kern/driver/clock.c)使用监督者二进制接口（Supervisor Binary Interface，SBI）设置**绝对截止时间**。本平台 `rdtime` 每秒走 10,000,000 个计数，下一次设为当前值加 100,000，名义间隔为 10 ms。[`interrupt_handler`](../code/kern/trap/trap.c#L85) 先续订，再递增 `ticks`，最后在 `current` 有效时调用 `sched_class_proc_tick(current)`。
+[时钟驱动](../code/kern/driver/clock.c)使用监督者二进制接口（Supervisor Binary Interface，SBI）设置**绝对截止时间**。本平台 `rdtime` 每秒走 10,000,000 个计数，下一次设为当前值加 100,000，名义间隔为 10 ms。[`interrupt_handler`](../code/kern/trap/trap.c#L88) 先续订，再递增 `ticks`，最后在 `current` 有效时调用 `sched_class_proc_tick(current)`。
 
-`need_resched` 是一个可以合并的请求。时间片耗尽、主动让出或更合适的竞争者到达，都能把它置位。若打断的是正在维护链表的内核代码，先恢复那段内核代码；[用户陷阱处理尾部](../code/kern/trap/trap.c#L148)在返回用户态前检查请求；`idle` 在自己的循环中检查。`wait` 和 `exit` 已经决定离开 CPU，可以直接调度。由此，同一计时路径既能支持 RR 每五拍轮转，又能支持非抢占式算法继续运行。
+`need_resched` 是一个可以合并的请求。时间片耗尽、主动让出或更合适的竞争者到达，都能把它置位。若打断的是正在维护链表的内核代码，先恢复那段内核代码；[用户陷阱处理尾部](../code/kern/trap/trap.c#L151)在返回用户态前检查请求；`idle` 在自己的循环中检查。`wait` 和 `exit` 已经决定离开 CPU，可以直接调度。由此，同一计时路径既能支持 RR 每五拍轮转，又能支持非抢占式算法继续运行。
 
-**容易混淆的两个保存点：** 陷阱帧保存被打断的用户寄存器、`sepc` 和 `sstatus` 等，由 [`trapentry.S`](../code/kern/trap/trapentry.S) 恢复；内核上下文（kernel context）只需保存跨 C 函数调用仍应保留的 `ra / sp / s0–s11`，由 [`switch.S`](../code/kern/process/switch.S) 切换。A 调用 [`proc_run(B)`](../code/kern/process/proc.c#L740) 后，A 的那次函数调用要到 A 再次获选才返回。因此服务时间的边界必须在切换**之前**记下。[RISC-V 监督者架构](https://github.com/riscv/riscv-isa-manual/blob/main/src/priv/supervisor.adoc)
+**容易混淆的两个保存点：** 陷阱帧保存被打断的用户寄存器、`sepc` 和 `sstatus` 等，由 [`trapentry.S`](../code/kern/trap/trapentry.S) 恢复；内核上下文（kernel context）只需保存跨 C 函数调用仍应保留的 `ra / sp / s0–s11`，由 [`switch.S`](../code/kern/process/switch.S) 切换。A 调用 [`proc_run(B)`](../code/kern/process/proc.c#L772) 后，A 的那次函数调用要到 A 再次获选才返回。因此服务时间的边界必须在切换**之前**记下。[RISC-V 监督者架构](https://github.com/riscv/riscv-isa-manual/blob/main/src/priv/supervisor.adoc)
 
 <a id="gdb"></a>
 
@@ -294,7 +294,7 @@ s_i=\max\!\left(1,\left\lfloor \frac{B}{\max(1,w_i)}\right\rfloor\right).
 
 - 选中之前，根是全局最小值；本轮胜者已经确定。
 - 改根只影响根和孩子的关系，两棵子堆各自仍有序。
-- [`rq_dispatch`](../code/kern/schedule/runqueue.h#L83) 下一步立即摘除此根。删除根只需合并两棵子堆，比较器接触的是其中的元素。
+- [`rq_dispatch`](../code/kern/schedule/runqueue.h#L87) 下一步立即摘除此根。删除根只需合并两棵子堆，比较器接触的是其中的元素。
 - 整对操作处于同一个关中断区。调试时想看候选者，应读取堆根；把 `pick_next` 当作查询再调用一次，会再收费一次。
 
 这就是提示词里把 `pick_next → dequeue` 写成一个事务的理由。空堆时 `pick_next` 返回 `NULL`；成员资格与空闲回退继续使用框架规则。
@@ -335,7 +335,7 @@ n_i=\frac{m}{s_i}+O(1).
 
 ### 4.5 首次派发的价格：为什么两秒实验容易偏
 
-子进程只有先被调度，才有机会执行 `lab6_setpriority(i+1)`。此时第一次 `pick_next` 已按默认权重 1 预记了一整步。即使它立刻改成 5，先前的大步仍会让它等很久。我们增加可选 [`reweight`](../code/kern/schedule/default_sched_stride.c#L88)，让改权只影响剩余的拍数。
+子进程只有先被调度，才有机会执行 `lab6_setpriority(i+1)`。此时第一次 `pick_next` 已按默认权重 1 预记了一整步。即使它立刻改成 5，先前的大步仍会让它等很久。我们增加可选 [`reweight`](../code/kern/schedule/default_sched_stride.c#L99)，让改权只影响剩余的拍数。
 
 设本轮获授 $q$ 拍，还剩 $r$ 拍，预记总价 $D=q\,s_{\rm old}$。每次改权时更新：
 
@@ -465,7 +465,7 @@ SRTF   [ L 的 20 ms ][ S 的 20 ms ][      L 再用 220 ms       ]
 
 ## 六、Challenge 2：按已用时间追求公平
 
-[完整 CFS 提示词](prompt.md#cfs) · [`cfs.c` 计费入口](../code/kern/schedule/cfs.c#L40) · [时间份额负载](../code/user/schedshare.c)
+[完整 CFS 提示词](prompt.md#cfs) · [`cfs.c` 计费入口](../code/kern/schedule/cfs.c#L42) · [时间份额负载](../code/user/schedshare.c)
 
 ### 6.1 虚拟运行时间的物理意义
 
@@ -555,7 +555,7 @@ RR 和 Stride 还分别运行了 `spin`、`waitkill`、`forktest`、`badarg`、`
 
 - `spin` 中子进程一直忙等，父进程仍能取回 CPU，`kill` 和 `wait` 均返回 0。这条路径直接检验被动抢占。
 - `waitkill` 的主进程以 `-9` 退出，随后另一名子进程成功终止忙等者。主进程退出和所有用户任务清空是两个时刻。
-- `testbss` 先检查大块零初始化数据，再有意写到数组之外。[构建日志](evidence/build.log)中的 `-Warray-bounds` 对应[这条语句](../code/user/testbss.c#L29)。运行时观察到用户写缺页 `cause=15` 和退出码 `-6`，内核继续回收。这正是该用例要观察的隔离行为。
+- `testbss` 先检查大块零初始化数据，再有意写到数组之外。[构建日志](evidence/build.log)中的 `-Warray-bounds` 对应[这条语句](../code/user/testbss.c#L33)。运行时观察到用户写缺页 `cause=15` 和退出码 `-6`，内核继续回收。这正是该用例要观察的隔离行为。
 
 ## 八、提示词怎样迭代，哪些观察改变了实现
 

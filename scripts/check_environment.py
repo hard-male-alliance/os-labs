@@ -1,7 +1,7 @@
-"""Check course tools and optionally verify lab1's boot message in QEMU.
+"""检查课程工具是否齐全，也可以在 QEMU 中核对内核的启动提示。
 
-Usage: uv run --locked python scripts/check_environment.py code [--smoke]
-No packages are installed, and no privileged commands are run.
+用法为 uv run --locked python scripts/check_environment.py code [--smoke]。
+脚本只做检测，不安装软件包，也不执行需要特权的命令。
 """
 
 import argparse
@@ -13,7 +13,7 @@ import sys
 
 
 def make_value(lab, variable):
-    """Ask the authoritative Makefile which executable it will use."""
+    """向实验目录的 Makefile 查询实际使用的命令名。"""
     return subprocess.check_output(
         ["make", "--no-print-directory", "-s", f"print-{variable}"],
         cwd=lab, text=True,
@@ -21,7 +21,7 @@ def make_value(lab, variable):
 
 
 def check_tools(lab):
-    """Report compiler, emulator and debugger availability independently."""
+    """逐项检查编译、链接、模拟和调试工具，列出所有缺失项。"""
     missing = []
     for name in ("cc", "ld", "objcopy", "objdump", "qemu", "gdb"):
         command = make_value(lab, name)
@@ -33,8 +33,9 @@ def check_tools(lab):
 
 
 def smoke(lab):
-    """Check the boot banner and clean up only the child process we started."""
+    """检查启动提示，只清理本次检测启动的模拟器进程。"""
     emulator = make_value(lab, "qemu")
+    # make 的 -n 选项列出将要执行的命令。合并续行，再从中找出模拟器的实际启动参数。
     recipe = subprocess.check_output(
         ["make", "--no-print-directory", "-n", "V=", "qemu"],
         cwd=lab, text=True,
@@ -45,6 +46,7 @@ def smoke(lab):
         raise RuntimeError("No QEMU command found in the Makefile's qemu recipe.")
     process = subprocess.Popen(command, cwd=lab, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # 有的内核打印完提示后仍会继续运行。等待超时就先请求停止，仍然不退出才强制结束。
     try:
         output, _ = process.communicate(timeout=5)
     except subprocess.TimeoutExpired:
@@ -54,6 +56,7 @@ def smoke(lab):
         except subprocess.TimeoutExpired:
             process.kill()
             output, _ = process.communicate()
+    # 保留完整输出方便排查。启动提示只能说明内核开始运行，调度正确性要另看实验测试。
     cache = Path(__file__).resolve().parents[1] / ".cache" / lab.name
     cache.mkdir(parents=True, exist_ok=True)
     log = cache / "boot.log"
@@ -64,7 +67,7 @@ def smoke(lab):
 
 
 def main():
-    """Distinguish a missing dependency from a failed kernel boot."""
+    """分别处理工具缺失和启动失败，以便区分两类问题。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=Path, nargs="?", default=Path("code"))
     parser.add_argument("--smoke", action="store_true")

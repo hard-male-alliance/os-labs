@@ -1,2 +1,2 @@
-# Normalize repository text while leaving binary assets untouched.
+# 统一文本文件的换行格式，二进制资源保持原样。
 * text=auto eol=lf

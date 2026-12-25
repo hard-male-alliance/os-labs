@@ -3,24 +3,9 @@
 #define BUFSIZE 1024
 static char buf[BUFSIZE];
 
-/* *
- * readline - get a line from stdin
- * @prompt:     the string to be written to stdout
- *
- * The readline() function will write the input string @prompt to
- * stdout first. If the @prompt is NULL or the empty string,
- * no prompt is issued.
- *
- * This function will keep on reading characters and saving them to buffer
- * 'buf' until '\n' or '\r' is encountered.
- *
- * Note that, if the length of string that will be read is longer than
- * buffer size, the end of string will be discarded.
- *
- * The readline() function returns the text of the line read. If some errors
- * are happened, NULL is returned. The return value is a global variable,
- * thus it should be copied before it is used.
- * */
+// 读取一行。prompt 是可选的提示文字，为空指针或空串时没有可见提示。
+// 回车或换行结束输入，读到负值则返回 NULL。结果放在共用的静态缓冲区里，
+// 若下一次调用后还要用这行文字，需提前复制一份。
 char *
 readline(const char *prompt) {
     if (prompt != NULL) {
@@ -32,10 +17,12 @@ readline(const char *prompt) {
         if (c < 0) {
             return NULL;
         }
+        // 只接收能显示的字符，并留一个位置放字符串结束符。缓冲区满后忽略多余字符。
         else if (c >= ' ' && i < BUFSIZE - 1) {
             cputchar(c);
             buf[i ++] = c;
         }
+        // 退格时减少已用长度，下一个字符会覆盖刚删除的位置。
         else if (c == '\b' && i > 0) {
             cputchar(c);
             i --;

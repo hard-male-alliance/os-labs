@@ -1,4 +1,4 @@
-# Python tooling only; the kernel remains a Makefile-based C/assembly project.
+# 这里列出辅助脚本需要的 Python 版本和依赖库。内核用 C 和汇编编写，由 Makefile 负责构建。
 [project]
 name = "os-labs-tools"
 version = "0.1.0"
@@ -10,5 +10,5 @@ dependencies = [
 ]
 
 [tool.uv]
-# These are repository scripts, not an installable Python package.
+# 这些脚本直接在仓库中运行。关闭打包选项后，uv 只准备依赖，无需把仓库本身装成 Python 包。
 package = false

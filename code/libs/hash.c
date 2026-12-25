@@ -1,15 +1,10 @@
 #include <stdlib.h>
 
-/* 2^31 + 2^29 - 2^25 + 2^22 - 2^19 - 2^16 + 1 */
+// 乘法散列用的固定常数，可写成 2³¹ + 2²⁹ − 2²⁵ + 2²² − 2¹⁹ − 2¹⁶ + 1。
 #define GOLDEN_RATIO_PRIME_32       0x9e370001UL
 
-/* *
- * hash32 - generate a hash value in the range [0, 2^@bits - 1]
- * @val:    the input value
- * @bits:   the number of bits in a return value
- *
- * High bits are more random, so we use them.
- * */
+// 哈希函数把整数分散到一组编号有限的桶里。先取乘积的低 32 位，再选其中较分散的高 bits 位。
+// 例如 bits 为 3，结果就在 0 到 7 之间。不同输入仍可能落到同一个桶，查找时还要核对原值。
 uint32_t
 hash32(uint32_t val, unsigned int bits) {
     uint32_t hash = val * GOLDEN_RATIO_PRIME_32;

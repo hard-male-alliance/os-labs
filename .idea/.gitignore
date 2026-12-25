@@ -1,10 +1,10 @@
-# Default ignored files
+# 忽略编辑器的个人工作区和暂存内容
 /shelf/
 /workspace.xml
-# Editor-based HTTP Client requests
+# 在编辑器中发起的网络请求记录
 /httpRequests/
-# Ignored default folder with query files
+# 本地查询文件的默认目录
 /queries/
-# Datasource local storage ignored files
+# 本地数据源配置
 /dataSources/
 /dataSources.local.xml

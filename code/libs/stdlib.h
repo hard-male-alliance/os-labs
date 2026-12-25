@@ -3,15 +3,15 @@
 
 #include <defs.h>
 
-/* the largest number rand will return */
+// rand 可能返回的最大值，包括这个值本身。
 #define RAND_MAX    2147483647UL
 
-/* libs/rand.c */
+// 伪随机数和设置种子的实现见 libs/rand.c。
 int rand(void);
 void srand(unsigned int seed);
 
-/* libs/hash.c */
+// 把一个整数分配到有限个桶之一，见 libs/hash.c。
 uint32_t hash32(uint32_t val, unsigned int bits);
 
-#endif /* !__LIBS_RAND_H__ */
+#endif  /* 通用工具头文件保护结束 */
 

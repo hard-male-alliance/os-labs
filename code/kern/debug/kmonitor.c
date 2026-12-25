@@ -5,15 +5,13 @@
 #include <kmonitor.h>
 #include <kdebug.h>
 
-/* *
- * Simple command-line kernel monitor useful for controlling the
- * kernel and exploring the system interactively.
- * */
+// 内核监视器提供一个简单的命令行，便于在内核中查看信息。
+// 每条命令都登记名字、帮助文字和处理函数，运行时查表调用。
 
 struct command {
     const char *name;
     const char *desc;
-    // return -1 to force monitor to exit
+    // 处理函数返回负数时退出命令循环。
     int(*func)(int argc, char **argv, struct trapframe *tf);
 };
 
@@ -23,22 +21,22 @@ static struct command commands[] = {
     {"backtrace", "Print backtrace of stack frame.", mon_backtrace},
 };
 
-/* return if kernel is panic, in kern/debug/panic.c */
+// 查询内核是否已发生严重错误，实现见同目录的 panic.c。
 bool is_kernel_panic(void);
 
 #define NCOMMANDS (sizeof(commands)/sizeof(struct command))
 
-/***** Kernel monitor command interpreter *****/
+// 命令解析与执行。先定义哪些字符算作分隔符，以及参数数组能装多少项。
 
 #define MAXARGS         16
 #define WHITESPACE      " \t\n\r"
 
-/* parse - parse the command buffer into whitespace-separated arguments */
+// 直接在输入缓冲区中按空白字符切分，argv 中的每个指针都指向原缓冲区里的一个单词。
 static int
 parse(char *buf, char **argv) {
     int argc = 0;
     while (1) {
-        // find global whitespace
+        // 跳过连续的空格、制表符等，并写入字符串结束符，隔开相邻参数。
         while (*buf != '\0' && strchr(WHITESPACE, *buf) != NULL) {
             *buf ++ = '\0';
         }
@@ -46,7 +44,7 @@ parse(char *buf, char **argv) {
             break;
         }
 
-        // save and scan past next arg
+        // 记录参数起点后向前扫描到下一个分隔符。达到上限时打印提示。
         if (argc == MAXARGS - 1) {
             cprintf("Too many arguments (max %d).\n", MAXARGS);
         }
@@ -58,10 +56,8 @@ parse(char *buf, char **argv) {
     return argc;
 }
 
-/* *
- * runcmd - parse the input string, split it into separated arguments
- * and then lookup and invoke some related commands/
- * */
+// 把第一个单词当作命令名，在命令表中寻找对应函数。
+// 调用时跳过命令名，只把后面的参数和当前陷阱帧传给它。
 static int
 runcmd(char *buf, struct trapframe *tf) {
     char *argv[MAXARGS];
@@ -79,13 +75,14 @@ runcmd(char *buf, struct trapframe *tf) {
     return 0;
 }
 
-/***** Implementations of basic kernel monitor commands *****/
+// 监视器主循环和内置命令的实现。
 
 void
 kmonitor(struct trapframe *tf) {
     cprintf("Welcome to the kernel debug monitor!!\n");
     cprintf("Type 'help' for a list of commands.\n");
 
+    // 如果从陷阱进入监视器，就先打印当时保存的寄存器。
     if (tf != NULL) {
         print_trapframe(tf);
     }
@@ -100,7 +97,7 @@ kmonitor(struct trapframe *tf) {
     }
 }
 
-/* mon_help - print the information about mon_* functions */
+// 遍历命令表，显示每个命令的名称和用途。
 int
 mon_help(int argc, char **argv, struct trapframe *tf) {
     int i;
@@ -110,20 +107,14 @@ mon_help(int argc, char **argv, struct trapframe *tf) {
     return 0;
 }
 
-/* *
- * mon_kerninfo - call print_kerninfo in kern/debug/kdebug.c to
- * print the memory occupancy in kernel.
- * */
+// 调用 kdebug.c 中的函数，显示内核各段的地址和占用空间。
 int
 mon_kerninfo(int argc, char **argv, struct trapframe *tf) {
     print_kerninfo();
     return 0;
 }
 
-/* *
- * mon_backtrace - call print_stackframe in kern/debug/kdebug.c to
- * print a backtrace of the stack.
- * */
+// 请求打印调用栈。当前版本的 print_stackframe 尚未实现，会触发 panic。
 int
 mon_backtrace(int argc, char **argv, struct trapframe *tf) {
     print_stackframe();
